@@ -1,50 +1,92 @@
-# Morrow — Focus & ADHD Companion
+# Morrow
 
-**Powered by Zarvora.** Morrow is an installable, responsive web-app prototype for task capture, focus, study, work planning, and daily routines. The UI keeps the original obsidian-and-lime visual language while adding a lighter first-run setup and more personalized tools.
+**Focus & ADHD Companion · Powered by Zarvora**
 
-## Run it
+Morrow is a local-first, responsive PWA prototype for capturing tasks, planning work or study, choosing a focus rhythm, and building routines that fit the day. It uses a calm obsidian-and-lime visual system and keeps the original app’s tasks, projects, timers, learning, safety, and planning tools.
 
-From this folder:
+This is a product prototype, not a medical device, native watch app, crisis service, or production subscription. Read [privacy and capability limits](#privacy-safety-and-browser-limits) before using it with sensitive information.
+
+## Run locally
+
+Requirements: Node.js 20.19+ or 22.12+, and pnpm 10+.
 
 ```sh
-python3 -m http.server 8766
+pnpm install
+pnpm dev
 ```
 
-Open `http://localhost:8766`. Serving from localhost or HTTPS enables the PWA shell and browser notification APIs. The manifest includes Focus and Quick Capture shortcuts.
+Open the local address Vite prints. Build and preview the production PWA with:
 
-## Interactive preview
+```sh
+pnpm build
+pnpm preview
+```
 
-- First-run setup asks about a person’s day, goals, and motivation; settings keep the profile editable.
-- Home has a private, personalized encouragement line, progress, task capture, and shortcuts to today, tomorrow, learning, and accountability.
-- Focus supports 5/2, 15/3, 25/5, 45/10, and 50/10 focus shapes, local session history, a gentle app-only focus lock, locally generated soundscapes, and selectable voices installed on the device. Optional voice cues speak only after the user enables them.
-- Daily Lift contains 14 original, caption-first animated ADHD mini-reels, filtered by topic. Reels do not autoplay and include replay, read-aloud, a saved shelf, and practice actions. They are CSS animations, not MP4 files.
-- The flexible 30-lesson course includes practical starts, time cues, study loops, work planning, transitions, breaks, sleep routines, and personal reflection. It tracks lessons locally without streaks or grades. Study choices include USMLE and other professional-exam preparation.
-- The next-day planner saves up to three priorities as tasks with a light schedule. The day map is based on local tasks, not an external calendar.
-- Sleep Rhythm stores chosen wind-down and wake times and can request browser reminders. Reminders work only while this page stays open and visible; they are not reliable alarms.
-- Accountability Circle creates a progress summary. A person manually chooses whether to copy, share, email, or text it; Morrow never messages the contact automatically.
-- Care & Safety stores an optional trusted contact and clinician phone for user-initiated calls, links to a local care search, and opens Find A Helpline. It is not a crisis service or clinician marketplace.
-- Free and Plus screens illustrate an accessible tier strategy. There is no checkout or active subscription. Care visits would be separate.
-- The local planning helper makes three small steps. It can copy only the task text a user entered and open ChatGPT for a manual paste. It does not send profile, health, or contact data.
-- Existing task, project, medication-reminder, routine, export, backup, accessibility, and watch-preview screens remain available.
+## Features in this prototype
 
-## Integration and safety boundaries
+- Four-step, skippable setup for the kind of day, goal, motivation, screen theme, and focus sound.
+- Quick capture, tasks, projects, search, today and tomorrow planning, routines, and a local three-step task planner.
+- Focus rhythms (5/2, 15/3, 25/5, 45/10, and 50/10), a task-aware timer, local soundscapes, device voices, a visual atmosphere, app-only Focus Lock, and session history.
+- Fourteen original caption-first animated Daily Lift mini-reels, filters, a saved shelf, and a flexible 30-lesson course with exam-study framing.
+- Sleep Rhythm, medication reminders, Care & Safety, an Accountability Circle, and user-controlled reports and exports.
+- Settings for dark, light, and low-stimulation appearances, reduced motion, quiet/simple modes, text size, and optional private-data encryption.
+- Free/Plus concept screens and a clearly labelled watch preview.
 
-This is a single-device PWA prototype, not a production native iOS/Android/watch app. Morrow cannot toggle system Do Not Disturb or block other apps. Its Focus Lock hides Morrow navigation only. OS sleep alarms, background notifications, calendar sync, remote music playback, cloud sync, and wearable haptics require secure platform or service integrations.
+## Quality checks
 
-HealthKit and Android Health Connect require native app capabilities and explicit health-data permissions. This preview does not read sleep data. Browser sleep notifications appear only while the app is open and visible; use a phone or watch alarm for a dependable wake-up.
+```sh
+pnpm lint
+pnpm test
+pnpm build
+pnpm e2e
+pnpm lighthouse
+pnpm screenshots
+```
 
-ChatGPT Free is a consumer web app, not an embeddable model API. ChatGPT and API billing are separate. A production AI feature needs a secure backend and approved authentication or a user-controlled ChatGPT handoff. Never place an API key in browser code.
+Playwright covers Chromium and WebKit at 1440 px desktop and 390 px phone sizes. It checks key flows, migration, storage backups, unsafe input, CSP, requests, offline reload, and axe serious/critical findings across the main screens and three themes. `pnpm screenshots` writes desktop and phone captures for each screen and theme under `docs/screens/`.
 
-Morrow has no psychiatrist directory, appointment booking, diagnosis, crisis triage, or payment processing. Local clinician search and Find A Helpline open external services. Medication labels and personal details are user-entered and stay in this browser’s local storage without encryption; avoid saving sensitive information on a shared device.
+## Architecture map
 
-## Practical references
+```text
+src/
+  core/                 brand, state reducer, storage/migration, escaping, vault encryption
+  features/focus/       focus timer calculations
+  features/planner/     local plan generation
+  features/legacy-app/  compatibility runtime for the preserved screen set
+  ui/                   SVG icons, sanitizing render bridge, delegated actions
+  main.js               startup, migration, CSP-safe event setup, update prompt
+public/                 PWA manifest, generated service worker, fonts, icons, styles
+scripts/                legacy bundling, style generation, service worker, audits, screenshots
+tests/unit/             isolated storage, security, timer, planner, state, and vault tests
+tests/e2e/              Playwright journeys and accessibility checks
+```
 
-- [NHS ADHD strategies and support](https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/)
-- [NHS Every Mind Matters: tackling your to-do list](https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/tackling-your-to-do-list/)
-- [NHS ADHD in adults](https://www.nhs.uk/conditions/adhd-adults/)
-- [Find A Helpline](https://findahelpline.com/) — country-selected helpline directory
-- [Apple HealthKit permissions](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data)
-- [Android Health Connect sleep sessions](https://developer.android.com/health-and-fitness/health-connect/features/sleep-sessions)
-- [OpenAI ChatGPT and API billing](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform)
-- [Spotify Web Playback SDK](https://developer.spotify.com/documentation/web-playback-sdk/)
-- [ADHDadultUK video guides](https://www.adhdadult.uk/video-guides/) — linked at source rather than copied into the commercial product.
+The screen set is still hosted by a compatibility runtime under `src/features/legacy-app/`. It translates its existing templates before insertion, escapes user text, moves event attributes to a delegated action layer, and maps safe inline style values to generated CSS classes. Feature logic that is already independent lives in small modules. This keeps the preserved screens running while the remaining screen code is migrated incrementally.
+
+## Data, privacy, and migrations
+
+Morrow stores data in `localStorage` under versioned `morrow:v2:*` domain keys. On first launch, the migration reads the former `zarvora-v1` root plus `zarvora-*` and `zarvora:*` keys, writes a recovery copy, writes the new domains, and only then removes the old keys. Corrupt reads and storage failures show a recoverable warning instead of taking down the app.
+
+Data stays in the current browser profile. No account, analytics, tracking pixel, or third-party runtime request is included. Fonts and app assets are self-hosted. Nothing is sent unless the user deliberately shares, copies, exports, or opens an external link. Backups are JSON files and should be kept somewhere private.
+
+Optional private protection encrypts medication labels, a clinician phone, and trusted/accountability contact details with AES-GCM and PBKDF2-SHA-256 (310,000 iterations). It is off by default. A forgotten passphrase cannot be recovered; keep a protected backup before enabling it. Turning on encryption removes the temporary migration copy after encrypted storage succeeds. This is local browser encryption, not a substitute for a managed vault or device security.
+
+## Privacy, safety, and browser limits
+
+- Morrow offers organizational and learning prompts. It does not diagnose, treat, recommend medication, or advise on doses. **Your clinician’s directions come first.**
+- Medication and sleep reminders run only while Morrow is open and visible. They are not dependable alarms or background notifications. Use the alarm on your phone or watch for waking.
+- Focus Lock hides Morrow navigation only. A browser app cannot block other apps or toggle system Do Not Disturb.
+- The built-in soundscapes use the Web Audio API. Music-provider buttons open a search in Spotify, Apple Music, or YouTube Music; direct playback control needs a separately approved integration and sign-in.
+- Apple Health and Android Health Connect require a native app and separate health permissions. This prototype reads no health data and has no watch synchronization or haptics.
+- The local planner is not a live model. Its optional ChatGPT handoff copies task text for review; ChatGPT Free is a consumer web app, not an embeddable API. There is no API key in the app.
+- Sharing is user-initiated. Circle reports can be previewed, copied, or opened in share/email/SMS. Morrow never messages a contact on its own.
+- Care screens include user-initiated calls, a local provider search, and Find A Helpline. There is no clinician marketplace, crisis triage, appointment booking, or emergency dispatch. If in immediate danger, contact your local emergency number.
+- Free and Plus are preview tiers only. There is no checkout, subscription, or payment processor.
+
+## Learning references
+
+The short tools are editable prompts, not treatment claims. Public health guidance describes external reminders, a single capture place, routines, visible time cues, and smaller task steps as options that some people find useful; fit varies by person. See [NHS ADHD strategies and support](https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/), [NHS guidance on adult ADHD](https://www.nhs.uk/conditions/adhd-adults/), and [ADHDadultUK video guides](https://www.adhdadult.uk/video-guides/). Morrow does not copy external videos into the product.
+
+## Hosting notes
+
+Serve the built `dist/` directory over HTTPS (localhost also works for development). Configure the host with the same Content Security Policy in `vite.config.js`; `frame-ancestors` must be sent as an HTTP header because browsers ignore it in a meta policy. The included `robots.txt` permits crawling; update it if launch policy changes. Keep the `dist/` base path and manifest paths consistent if deploying under a subdirectory.

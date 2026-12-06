@@ -1,0 +1,38 @@
+name: Morrow verification
+
+on:
+  push:
+    branches: [morrow/v2]
+  pull_request:
+    branches: [morrow/v2]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm e2e
+      - run: pnpm lighthouse
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: morrow-verification-reports
+          path: |
+            work/lighthouse-mobile.json
+            test-results/
+          if-no-files-found: ignore
