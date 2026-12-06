@@ -22,11 +22,13 @@ The following commands were run locally on the final code. The Lighthouse LCP ta
 | Screen captures               | `pnpm screenshots`        | 174 production screen states captured: 28 screens plus Quick Capture, 3 themes, desktop and phone                                                                                                                                                                        |
 | Mobile Lighthouse             | `pnpm lighthouse`         | Scores ranged 99–100 Performance, 100 Accessibility, 100 Best Practices, and 100 SEO. Final run: 99 / 100 / 100 / 100, LCP 1,936 ms. Two runs on the final loading configuration measured 1,772 ms and 1,936 ms; therefore the required `< 1.8 s` LCP is not stable yet. |
 
+The GitHub Actions workflow is included but has not run because the branch could not be pushed. The local HTTPS remote has no configured Git credential, and the connected GitHub tool returned “Repository not found” for the configured `yw4vb9t9w5-commits/adhd-app` owner/repository.
+
 The Vite entry is about 8.4 KB gzipped; the separately loaded compatibility runtime is about 40 KB gzipped, below the 120 KB first-load JavaScript budget together. Lighthouse output is generated at `work/lighthouse-mobile.json` and is not committed.
 
 ## Architecture and migration boundary
 
-Core storage, migration, encryption, state helpers, security helpers, SVG icons, delegated actions, and timing/planner logic live under `src/`. Existing screens remain in `src/features/legacy-app/` and are concatenated into `public/js/morrow-app.js` at build time. The render bridge converts legacy event attributes into delegated actions and sanitizes markup before insertion; it does not patch another screen's DOM after rendering. The source still uses the legacy screen runtime and is not yet split into an independently owned module for every feature. This is the main maintainability item to address in a later migration.
+Core storage, migration, encryption, state helpers, security helpers, SVG icons, delegated actions, and timing/planner logic live under `src/`. Existing screens remain in `src/features/legacy-app/` and are concatenated into `public/js/morrow-app.js` at build time. The render bridge converts legacy event attributes into delegated actions and sanitizes markup before insertion; it does not patch another screen's DOM after rendering. Some legacy screens still use Unicode decorative/action glyphs, and the source is not yet split into an independently owned module for every feature. These are the main maintainability and visual consistency items to address in a later migration.
 
 Storage migrates the old `zarvora-v1`, `zarvora-*`, and `zarvora:*` values to versioned `morrow:v2:*` domains after writing a recovery copy. Unit and browser fixtures verify the migration path. Optional medication/contact encryption uses WebCrypto AES-GCM with PBKDF2 at 310,000 iterations. A forgotten passcode cannot be recovered.
 
