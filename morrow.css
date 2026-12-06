@@ -1,0 +1,101 @@
+/* Morrow layer: adaptive, low-friction experiences powered by Zarvora. */
+.morrow-brand{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #ffffff17;border-radius:20px;color:#d8f1a2;background:#ffffff08;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.morrow-logo{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:12px;background:linear-gradient(145deg,#e6ff8b,#95d915);color:#24320b;box-shadow:0 0 22px #b2ed4040;font-size:17px}
+.morrow-hero{padding:20px;border-radius:25px;background:radial-gradient(ellipse at 95% 5%,#566c273d,transparent 47%),linear-gradient(145deg,#20261a,#12140f);border:1px solid #ffffff17;position:relative;overflow:hidden}
+.morrow-hero:after{content:"";position:absolute;width:130px;height:130px;right:-55px;bottom:-64px;border-radius:50%;border:1px solid #c5ef5540;box-shadow:0 0 0 18px #c5ef5507,0 0 0 38px #c5ef5505;pointer-events:none}
+.morrow-hero h1{font:800 28px/1.07 Manrope;margin:12px 0 8px;letter-spacing:-1px}
+.morrow-hero p{color:#c4c9b9;font-size:12px;line-height:1.55;margin:0;max-width:330px}
+.morrow-page{padding-bottom:8px}
+.morrow-page .sub{margin-bottom:14px}
+.morrow-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.morrow-action{width:100%;text-align:left;min-height:92px;border:1px solid #ffffff12;color:var(--text);cursor:pointer}
+.morrow-action .symbol{color:var(--lime);font-size:18px}
+.morrow-action b{display:block;margin:8px 0 4px;font:700 12px Manrope}
+.morrow-action span{display:block;color:#aeb2a4;font-size:10px;line-height:1.4}
+.morrow-quote{padding:16px 17px;background:linear-gradient(125deg,#e7f8c9,#c2e785 60%,#9fcc55);border-radius:20px;color:#1e2a0d;box-shadow:0 12px 30px #0003;margin:12px 0}
+.morrow-quote .eyetag{color:#526b2b}.morrow-quote p{font:600 14px/1.45 Manrope;margin:8px 0 0}
+.morrow-banner{padding:13px 14px;border-radius:17px;background:#ffffff08;border:1px solid #ffffff12;margin:10px 0}
+.morrow-banner strong{font:700 12px Manrope}.morrow-banner p{margin:5px 0 0;color:#aeb1a7;font-size:10px;line-height:1.5}
+.morrow-fields label{display:block;font-size:10px;color:#bec2b5;margin:12px 0 4px}
+.morrow-fields textarea{height:72px;resize:vertical}
+.morrow-kicker{font-size:9px;color:var(--lime);letter-spacing:1.15px;text-transform:uppercase;margin:18px 0 8px}
+.morrow-days{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:14px 0}
+.morrow-daydot{height:26px;border:1px solid #ffffff19;border-radius:9px;background:#ffffff08;color:#aeb2a3;font-size:9px;cursor:pointer}
+.morrow-daydot.active{background:#c2f33b;color:#1b2609;font-weight:800;border-color:#c2f33b}
+.morrow-daydot.done{border-color:#bde94099;color:#ddf8a3;background:#b3e73b18}
+.morrow-course{padding:18px;background:radial-gradient(ellipse at 100% 0%,#34431e,#1a1c15 64%);border-radius:22px;border:1px solid #ffffff15}
+.morrow-course h2{font:800 23px/1.12 Manrope;letter-spacing:-.5px;margin:8px 0}
+.morrow-course p{font-size:12px;line-height:1.55;color:#d1d4c8;margin:8px 0}
+.morrow-progress{height:6px;border-radius:10px;background:#ffffff17;overflow:hidden;margin:13px 0}.morrow-progress i{height:100%;display:block;background:linear-gradient(90deg,#9bd51d,#e4ff83);border-radius:10px;transition:width .5s}
+.morrow-timeline{position:relative;padding-left:19px;margin:14px 0}.morrow-timeline:before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:1px;background:#c2f33b55}
+.morrow-slot{position:relative;padding:11px 12px;margin:0 0 9px;border-radius:15px;background:#ffffff08;border:1px solid #ffffff0b}
+.morrow-slot:before{content:"";position:absolute;left:-17px;top:16px;width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 9px #c2f33b88}
+.morrow-slot time{display:block;color:var(--lime);font-size:9px;margin-bottom:4px}.morrow-slot b{font:600 12px Manrope}.morrow-slot span{display:block;color:#a7ab9e;font-size:10px;margin-top:4px}
+.morrow-pillrow{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:4px 0 10px}.morrow-pillrow .toggle{white-space:nowrap}.morrow-pillrow .active{background:var(--lime);color:#1d290b;border-color:var(--lime)}
+.morrow-plan{padding:16px;margin:10px 0;border-radius:19px;background:linear-gradient(145deg,#20241a,#141611);border:1px solid #ffffff10}
+.morrow-plan h3{font:700 14px Manrope;margin:0 0 6px}.morrow-plan p{font-size:11px;line-height:1.5;color:#adb1a5;margin:5px 0 12px}
+.morrow-voice{padding:13px;border:1px solid #ffffff12;background:#ffffff07;border-radius:16px;margin:10px 0}
+.morrow-rain{position:relative;overflow:hidden}
+body[data-weather="rain"] .app:after{content:"";position:absolute;inset:-30% -15%;pointer-events:none;z-index:0;opacity:.19;background:repeating-linear-gradient(105deg,transparent 0 17px,#d9eeff48 18px,#d9eeff17 19px,transparent 20px 43px);animation:morrow-rainfall 1.8s linear infinite}
+@keyframes morrow-rainfall{from{transform:translate3d(-8px,-22px,0)}to{transform:translate3d(8px,28px,0)}}
+body[data-weather="dusk"] .app{background:radial-gradient(ellipse at 35% -10%,#49331f 0%,#1d1a16 38%,#0e100c 74%)}
+body[data-weather="night"] .app{background:radial-gradient(ellipse at 50% -14%,#263247 0%,#171a21 40%,#0b0d10 78%)}
+body.morrow-setup .nav{display:none}
+body.morrow-lock .nav{border-color:#c2f33b55}
+.morrow-lockbar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:100%}
+.morrow-lockbar .toggle{border-color:#c2f33b55;color:#e7ffc0}
+.morrow-stage{min-height:100px;padding:20px;border-radius:22px;background:radial-gradient(ellipse at 50% 0,#37491f,#11140f 68%);border:1px solid #ffffff16;position:relative;overflow:hidden}
+.morrow-stage:before{content:"";position:absolute;right:-22px;top:-38px;width:145px;height:145px;border-radius:50%;background:#b6eb3730;filter:blur(5px);animation:morrow-breathe 5s ease-in-out infinite}
+@keyframes morrow-breathe{50%{transform:translate(-12px,12px) scale(1.08);opacity:.65}}
+.morrow-stage>*{position:relative}
+.morrow-stage h2{font:800 24px Manrope;margin:10px 0}.morrow-stage p{font-size:12px;color:#c3c8b8;line-height:1.5}
+.morrow-safe{border:1px solid #cc9d7966;background:#6c38251d;border-radius:17px;padding:14px;margin:12px 0}.morrow-safe strong{color:#ffd4ba;font:700 12px Manrope}.morrow-safe p{color:#cfc3bb;font-size:11px;line-height:1.5;margin:7px 0}
+.morrow-plan-card{border:1px solid #ffffff15;background:linear-gradient(140deg,#1c2117,#12140f);border-radius:17px;padding:14px;margin:9px 0}
+.morrow-plan-card .eyetag{font-size:8px}.morrow-plan-card h3{font:700 13px Manrope;margin:6px 0}.morrow-plan-card p{font-size:10px;color:#aeb2a6;line-height:1.45;margin:4px 0}
+.morrow-field{width:100%;padding:12px 13px;border-radius:14px;background:#ffffff0b;border:1px solid #ffffff19;color:#fff;font:13px 'DM Sans';outline:0;margin:5px 0 8px}
+.morrow-field:focus{border-color:#c2f33b99}.morrow-field option{background:#191b15;color:#fff}
+.morrow-inline{display:flex;gap:8px;align-items:center}.morrow-inline>*{flex:1;min-width:0}
+.morrow-footnote{font-size:9px;color:#888d80;line-height:1.5;margin:12px 0}
+.morrow-animated{animation:morrow-rise .45s cubic-bezier(.2,.75,.2,1) both}@keyframes morrow-rise{from{opacity:.72;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.morrow-topic{font-size:9px!important;letter-spacing:.4px;text-transform:uppercase}
+@media(max-width:520px){.morrow-hero h1{font-size:26px}.morrow-grid{gap:8px}.morrow-action{min-height:88px;padding:12px 10px}.morrow-inline{gap:6px}}
+@media(prefers-reduced-motion:reduce){body[data-weather="rain"] .app:after,.morrow-stage:before{animation:none!important}.morrow-animated{animation:none!important}}
+
+/* Planner and session setup refinements */
+.mPlanner{background:radial-gradient(ellipse at 100% 0%,#34451e 0%,#20251a 33%,#141611 80%);border-color:#c2f33b24}
+.mPlanner>.eyetag{color:#c8f45b;letter-spacing:1.5px}
+.mPlannerLabel{display:block;font-size:11px;color:#d7dacd;margin:14px 0 5px}
+.morrow-plan-result{margin-top:16px;padding:14px;border-radius:16px;background:#0d100c;border:1px solid #c2f33b31}
+.morrow-plan-result h3{font-size:16px;margin:7px 0 13px;line-height:1.35}
+.mPlanSteps{display:grid;gap:8px;margin-bottom:14px}
+.mPlanStep{display:grid;grid-template-columns:25px 1fr auto;gap:9px;align-items:center;padding:10px;border-radius:12px;background:#ffffff08;color:#eff0e9;font-size:11px;line-height:1.45}
+.mPlanStep small{color:#c8ef6a;font-size:9px;white-space:nowrap}
+.mPlanNumber{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#c2f33b;color:#202a0d;font-size:10px;font-weight:800}
+.morrow-plan-result .primary-wide{min-height:44px}
+.mFocusStage{padding:23px 20px 18px;background:radial-gradient(ellipse at 50% 0,#465b22 0%,#181d12 55%,#10120f 100%);transition:background .45s ease,box-shadow .45s ease}
+.mFocusStage h2{font-size:clamp(36px,10vw,54px);letter-spacing:-1.8px;margin:14px 0 4px}
+.mFocusStage p{font-size:13px;max-width:460px}
+.mFocusActions{display:flex;justify-content:center;gap:10px;margin:16px 0 7px}
+.mFocusActions .control{min-width:100px}
+.mFocusActions .control.primary{min-width:190px;box-shadow:0 8px 24px #b5e83329}
+.mFocusNow{font-size:10px;letter-spacing:.3px;color:#dcf7a2;text-align:center;margin-top:11px}
+.mFocusChoices{background:linear-gradient(145deg,#242b1b,#141611 76%);border-color:#c2f33b23}
+.mFocusChoices h3{margin-top:10px}
+.mFocusChoices .soundrow{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0 17px}
+.mFocusChoices .soundchip{border:1px solid #ffffff1c;border-radius:999px;padding:9px 13px;background:#ffffff08;color:#d9dccf;font-size:10px;cursor:pointer}
+.mFocusChoices .soundchip.selected{background:#c2f33b;color:#202a0d;border-color:#c2f33b;font-weight:700}
+.mThemeRow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid #ffffff12}
+.mThemeRow>span,.mFocusVolume label{font-size:11px;color:#e5e7dd;padding-top:7px}
+.mThemeRow>div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.mThemeRow .mThemeChip{font-size:10px;padding:8px 10px}
+.mThemeRow .mThemeChip.active{background:#c2f33b;color:#202a0d;border-color:#c2f33b}
+.mFocusChoiceNote{font-size:10px;color:#c8ef6a;padding:4px 0 11px}
+.mFocusVolume{display:flex;justify-content:space-between;align-items:center}
+.mFocusVolume span{font-size:10px;color:#afb3a6}
+.mFocusChoices>.toggle{width:100%;text-align:center}
+.mVoiceToggle{margin-top:11px}
+.mVoiceToggle input{accent-color:#c2f33b}
+@media(max-width:480px){.mThemeRow{display:block}.mThemeRow>div{justify-content:flex-start;margin-top:7px}.mFocusActions .control.primary{min-width:160px}.mPlanStep{grid-template-columns:25px 1fr}.mPlanStep small{grid-column:2}}
+
+.mPlanClear{display:block;margin:10px auto 0;padding:6px 10px;border:0;background:transparent;color:#aeb3a0;font-size:10px;cursor:pointer}
+.mPlanClear:hover{color:#e3f5bd}

@@ -1,0 +1,41 @@
+{
+  "name": "Morrow \u2014 Focus & ADHD Companion",
+  "short_name": "Morrow",
+  "description": "A personalized focus companion for study, work, routines, and gentle reminders. Powered by Zarvora.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#10110d",
+  "theme_color": "#10120c",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Start a focus session",
+      "short_name": "Focus",
+      "url": "./?screen=Focus",
+      "icons": [
+        {
+          "src": "./icon.svg",
+          "sizes": "any"
+        }
+      ]
+    },
+    {
+      "name": "Quick capture",
+      "short_name": "Capture",
+      "url": "./?screen=Quick%20Capture",
+      "icons": [
+        {
+          "src": "./icon.svg",
+          "sizes": "any"
+        }
+      ]
+    }
+  ]
+}
