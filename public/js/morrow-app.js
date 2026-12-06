@@ -1,0 +1,2602 @@
+const icon = {
+  home: window.MorrowIcons.icon('home'),
+  search: window.MorrowIcons.icon('search'),
+  ai: window.MorrowIcons.icon('ai'),
+  projects: window.MorrowIcons.icon('projects'),
+  tasks: window.MorrowIcons.icon('tasks'),
+  grid: window.MorrowIcons.icon('grid'),
+  bell: window.MorrowIcons.icon('bell'),
+  more: window.MorrowIcons.icon('more'),
+  close: window.MorrowIcons.icon('close'),
+  sliders: window.MorrowIcons.icon('sliders'),
+};
+const seedTasks = [
+  { name: 'Read chapter 4', meta: 'Today · Biology', tag: 'Study' },
+  { name: 'Send project update', meta: 'Today · 2:00 PM', tag: 'Work' },
+  { name: 'Prepare for seminar', meta: 'Tomorrow', tag: 'Priority' },
+];
+let saved = window.MorrowStorage.readLegacyRoot();
+let page = 'Home',
+  projectName = '',
+  filter = 'To Do',
+  running = false,
+  selectedMinutes = 25,
+  secs = 25 * 60,
+  timerId = null,
+  tasks = (saved.tasks || seedTasks).map((t) => ({ ...t, id: t.id || `t${Math.random().toString(36).slice(2)}` })),
+  done = new Set((saved.done || []).filter((x) => typeof x === 'string')),
+  meds = saved.meds || [],
+  prefs = { theme: 'dark', simple: false, quiet: false, large: false, dyslexia: false, ...(saved.prefs || {}) },
+  sessions = saved.sessions || [],
+  projects = saved.projects || ['Coursework', 'Product launch', 'Personal'],
+  routineDone = new Set(saved.routineDate === todayKey() ? saved.routineDone || [] : []),
+  savedReels = new Set(saved.savedReels || []),
+  watchedReels = new Set(saved.watchedReels || []),
+  soundKind = saved.soundKind || 'rain',
+  soundVolume = Number(saved.soundVolume ?? 0.22),
+  soundPlaying = false,
+  musicMood = saved.musicMood === 'instrumental' ? 'focus instrumental' : saved.musicMood || 'focus instrumental',
+  reelIndex = Number(saved.reelIndex ?? -1),
+  reelElapsed = 0,
+  reelPlaying = false,
+  reelTimer = null,
+  audioContext = null,
+  soundMaster = null,
+  soundNodes = [],
+  reelStartedAt = 0,
+  planDraft = [];
+function persist() {
+  const root = {
+    ...window.MorrowStorage.readLegacyRoot(),
+    tasks,
+    done: [...done],
+    meds,
+    prefs,
+    sessions,
+    projects,
+    routineDate: todayKey(),
+    routineDone: [...routineDone],
+    savedReels: [...savedReels],
+    watchedReels: [...watchedReels],
+    soundKind,
+    soundVolume,
+    musicMood,
+    reelIndex,
+  };
+  window.MorrowStorage.syncLegacyRoot(root);
+}
+const lessons = [
+  {
+    title: 'The five-minute door',
+    hook: 'Big task? Don’t solve it yet.',
+    scenes: [
+      'Open the thing you need.',
+      'Find one tiny visible action.',
+      'Try five minutes, then decide.',
+      'A beginning counts.',
+    ],
+    icon: ['▤', '↗', '◷', '✓'],
+    action: 'Start five minutes',
+    run: 'startFive',
+    duration: 18000,
+    category: 'Start',
+  },
+  {
+    title: 'Park the pop-up thought',
+    hook: 'A new thought just arrived?',
+    scenes: [
+      'Catch only its headline.',
+      'Drop it in Quick Capture.',
+      'Return to your task, or choose later.',
+      'You do not have to hold it in mind.',
+    ],
+    icon: ['✦', '✎', '⌂', '✓'],
+    action: 'Capture a thought',
+    run: 'openModal',
+    duration: 20000,
+    category: 'Reset',
+  },
+  {
+    title: 'Make time visible',
+    hook: 'Choose a short, kind container.',
+    scenes: [
+      'Name one next step.',
+      'Choose a timer that feels doable.',
+      'Let the timer hold the time for you.',
+      'Pause when it ends; choose what next.',
+    ],
+    icon: ['◷', '↓', '◴', '✓'],
+    action: 'Try 15 minutes',
+    run: 'startFifteen',
+    duration: 20000,
+    category: 'Time',
+  },
+  {
+    title: 'Clear one lane',
+    hook: 'Too many things on screen?',
+    scenes: [
+      'Hide the extra panels.',
+      'Keep one next step in view.',
+      'Make the screen quieter.',
+      'Turn simple mode on when you need it.',
+    ],
+    icon: ['⊞', '▰', '◌', '✓'],
+    action: 'Make my screen simpler',
+    run: 'calmScreen',
+    duration: 18000,
+    category: 'Reset',
+  },
+  {
+    title: 'A body double, your way',
+    hook: 'Company can help a task feel less floaty.',
+    scenes: [
+      'Ask someone to sit nearby.',
+      'Or join a quiet work call.',
+      'Pick one small task together.',
+      'No score. Just company.',
+    ],
+    icon: ['◉', '⌁', '→', '✓'],
+    action: 'Plan a focus block',
+    run: 'startFive',
+    duration: 22000,
+    category: 'Work',
+  },
+  {
+    title: 'The gentle return',
+    hook: 'Lost your place? No catch-up required.',
+    scenes: [
+      'Pause for one breath.',
+      'Name the next visible action.',
+      'Make that action smaller.',
+      'Start again from here.',
+    ],
+    icon: ['Ⅱ', '◌', '↘', '✦'],
+    action: 'Find one next step',
+    run: 'goAssistant',
+    duration: 20000,
+    category: 'Reset',
+  },
+  {
+    title: 'Make the next step visible',
+    hook: 'A task can feel lighter when the first move is concrete.',
+    scenes: [
+      'Choose one task.',
+      'Name what your hands will do first.',
+      'Put the needed item within reach.',
+      'Begin there, not at the finish line.',
+    ],
+    icon: ['▤', '⌕', '↗', '✓'],
+    action: 'Make a small-step plan',
+    run: 'goAssistant',
+    duration: 20000,
+    category: 'Start',
+  },
+  {
+    title: 'Study with active recall',
+    hook: 'Try remembering before rereading.',
+    scenes: [
+      'Pick one small topic.',
+      'Close your notes for a moment.',
+      'Write what comes to mind.',
+      'Check one gap, then take a pause.',
+    ],
+    icon: ['▧', '✎', '◷', '✓'],
+    action: 'Start a study block',
+    run: 'startFifteen',
+    duration: 22000,
+    category: 'Study',
+  },
+  {
+    title: 'Return after a switch',
+    hook: 'Switching tasks happens. Leave yourself a bookmark.',
+    scenes: [
+      'Write the task you are leaving.',
+      'Add one next action.',
+      'Name where to find it.',
+      'Returning can start with that note.',
+    ],
+    icon: ['⇄', '✎', '⌂', '✓'],
+    action: 'Capture a return note',
+    run: 'openModal',
+    duration: 20000,
+    category: 'Work',
+  },
+  {
+    title: 'Build in a little buffer',
+    hook: 'A plan works better with breathing room.',
+    scenes: [
+      'Choose up to three anchors.',
+      'Leave space between them.',
+      'Keep one thing optional.',
+      'Move the plan when life changes.',
+    ],
+    icon: ['◷', '▤', '◌', '✓'],
+    action: 'Plan tomorrow',
+    run: 'tomorrow',
+    duration: 22000,
+    category: 'Time',
+  },
+  {
+    title: 'Close the day gently',
+    hook: 'A small closing cue can make tomorrow easier to enter.',
+    scenes: [
+      'Save one loose thought.',
+      'Choose tomorrow’s first small step.',
+      'Put one useful item ready.',
+      'Let the rest wait until morning.',
+    ],
+    icon: ['☾', '✎', '⌂', '✓'],
+    action: 'Make tomorrow less blank',
+    run: 'tomorrow',
+    duration: 22000,
+    category: 'Sleep',
+  },
+  {
+    title: 'Give hyperfocus a soft edge',
+    hook: 'Deep focus can be useful. Give yourself an easy way to pause.',
+    scenes: [
+      'Choose a stopping cue.',
+      'Keep water or a stretch nearby.',
+      'Decide what “enough for now” means.',
+      'Continue or pause by choice.',
+    ],
+    icon: ['◉', '◷', '↘', '✓'],
+    action: 'Choose a focus rhythm',
+    run: 'startFifteen',
+    duration: 22000,
+    category: 'Strengths',
+  },
+  {
+    title: 'Lower one distraction',
+    hook: 'Change one thing in your space, not everything.',
+    scenes: [
+      'Notice what pulls your attention.',
+      'Move one cue out of sight.',
+      'Keep the next tool close.',
+      'See if that feels easier.',
+    ],
+    icon: ['⊞', '↗', '▤', '✓'],
+    action: 'Start a short focus block',
+    run: 'startFive',
+    duration: 20000,
+    category: 'Work',
+  },
+  {
+    title: 'Reset between tasks',
+    hook: 'A brief transition can help your attention catch up.',
+    scenes: [
+      'Finish or park the current thought.',
+      'Stand, stretch, or look away.',
+      'Choose the next task.',
+      'Start with one visible action.',
+    ],
+    icon: ['Ⅱ', '↗', '▤', '✓'],
+    action: 'Try a short reset',
+    run: 'startFive',
+    duration: 20000,
+    category: 'Reset',
+  },
+];
+const soundLabels = { rain: 'Soft rain', brown: 'Brown noise', tone: 'Soft tone', off: 'Silent' };
+function renderNav() {
+  document.getElementById('nav').innerHTML = ['Home', 'Search', 'AI', 'Projects', 'Tasks']
+    .map(
+      (n) =>
+        `<button type="button" aria-label="${n === 'AI' ? 'Quick Capture' : n}" class="navitem ${page === n ? 'active' : ''} ${n === 'AI' ? 'ai' : ''}" onclick="go('${n === 'AI' ? 'Quick Capture' : n}')"><span class="navicon">${icon[n.toLowerCase()]}</span>${n === 'AI' ? '' : `<span>${n}</span>`}</button>`,
+    )
+    .join('');
+}
+function soundControls() {
+  return `<div class="card music-player"><div class="row"><div><h3 class="section-title">Sound for this block</h3><div class="meta">${soundPlaying ? 'Playing · ' + soundLabels[soundKind] : 'Choose a local soundscape'}</div></div><span class="lime">♫</span></div><p class="small">Made in Morrow. No track upload or music account needed.</p><div class="soundrow">${Object.entries(
+    soundLabels,
+  )
+    .map(
+      ([k, label]) =>
+        `<button class="soundchip ${soundKind === k ? 'selected' : ''}" onclick="chooseSound('${k}')">${label}</button>`,
+    )
+    .join(
+      '',
+    )}</div><div class="row"><span class="small">Volume</span><span class="small">${Math.round(soundVolume * 100)}%</span></div><input class="volume" aria-label="Soundscape volume" type="range" min="0" max="0.55" step="0.01" value="${soundVolume}" oninput="setSoundVolume(this.value)"><div class="row" style="margin-top:10px"><button class="primary-wide" onclick="${soundPlaying ? 'stopSound()' : 'startSound()'}">${soundPlaying ? '■ Stop sound' : '▶ Play sound'}</button><button class="toggle" onclick="go('Music')">Music apps ↗</button></div></div>`;
+}
+function header(title, sub = '') {
+  return `<div class="pagehead"><div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div></div>`;
+}
+function taskRows(list = tasks) {
+  return list
+    .map(
+      (t) =>
+        `<div class="task"><button class="check ${done.has(t.id) ? 'done' : ''}" aria-label="${done.has(t.id) ? 'Mark active' : 'Mark done'}: ${esc(t.name)}" onclick="toggle('${t.id}')">${done.has(t.id) ? '✓' : ''}</button><div><div class="taskname ${done.has(t.id) ? 'completed-task' : ''}">${esc(t.name)}</div><div class="meta">${esc(t.meta || '')}</div></div><span class="tag">${esc(t.tag || 'Task')}</span></div>`,
+    )
+    .join('');
+}
+function esc(s) {
+  return window.MorrowSecurity.escapeHtml(s);
+}
+function render() {
+  document.body.dataset.theme = prefs.theme || 'dark';
+  document.body.classList.toggle('dyslexia', !!prefs.dyslexia);
+  document.body.classList.toggle('simple', !!prefs.simple);
+  document.body.classList.toggle('quiet', !!prefs.quiet);
+  document.body.classList.toggle('large-text', !!prefs.large);
+  renderNav();
+  const c = document.getElementById('content');
+  if (page === 'Home')
+    c.innerHTML = `<div class="toprow"><button class="circle" aria-label="Open tools" onclick="go('More')">${icon.grid}</button><div class="pill" onclick="go('Tasks')">▣ &nbsp;${tasks.filter((t) => !done.has(t.id)).length} Active Tasks</div><div class="spacer"></div><button class="circle" onclick="go('Medication')">♧</button><div class="avatar" onclick="go('Settings')">🙂</div></div><div class="eyebrow">A fresh start, at your pace</div><h1 class="title">Let’s Build<br><span class="lime">Momentum</span> Today</h1><div class="card assistant"><div class="assistant-copy"><h3>Your Morrow guide</h3><p>Need a first step? Let’s make it smaller and easier to begin.</p><button class="ask" onclick="go('AI Assistant')">Find my first step</button></div><div class="plant">🌿</div><div class="orb">✧</div></div><div class="card progress"><div class="row"><h3 class="section-title">Today’s Progress</h3><span class="datechip">A little counts</span></div><div class="row" style="margin-top:12px"><span class="small">${done.size}/${tasks.length} steps · Your pace</span><span class="percent">${tasks.length ? Math.round((done.size / tasks.length) * 100) : 0}%</span></div><div class="bar" data-progress="${tasks.length ? Math.round((done.size / tasks.length) * 100) : 0}"></div></div><div class="taskbox"><div class="row taskhead"><h3 class="section-title">Your next steps</h3><a class="small" onclick="go('Tasks')">See all</a></div>${taskRows(tasks.filter((t) => !done.has(t.id)).slice(0, 2))}<button class="capture-btn" style="margin:9px 10px;width:calc(100% - 20px)" onclick="openModal()">＋ Catch a thought</button></div><div class="card priority" style="margin-top:12px" onclick="go('Medication')"><div class="row"><h3 class="section-title">Medication & reminders</h3><span class="small">${meds.length ? 'Manage' : 'Set up'}</span></div><div class="taskname" style="margin-top:12px">${meds.length ? `${meds.length} personal reminder${meds.length === 1 ? '' : 's'} set` : 'Only if you choose · add your prescribed schedule'}</div><div class="meta">Your clinician’s instructions stay in charge</div></div>`;
+  else if (page === 'Quick Capture')
+    c.innerHTML = `<div class="toprow"><button class="circle" onclick="go('Home')">×</button><div class="spacer"></div><button class="circle" onclick="toast('Capture settings')">···</button></div>${header('Quick Capture', 'Capture now. Choose your next step later')}<div class="capture-card card"><div class="capture-prompt">What would you like to capture?</div><div class="capture-actions"><button class="capture-btn" onclick="openModal()"><span>▤</span>Type</button><button class="capture-btn" onclick="voice()"><span>♩</span>Speak</button><button class="capture-btn" onclick="upload()"><span>♧</span>Upload</button></div></div><div class="suggest">Helpful next steps</div><div class="grid">${[
+      ['✓', 'Explore a topic', 'Open curated learning resources'],
+      ['▤', 'Save a note', 'Capture meeting notes for later'],
+      ['▥', 'Capture by voice', 'Use speech-to-text if your browser supports it'],
+      ['▧', 'Add a file', 'Keep a local reminder to review it'],
+      ['⌕', 'Learn a strategy', 'Open trusted ADHD resources'],
+      ['↗', 'Save a link', 'Capture a link for later'],
+    ]
+      .map(
+        (a, i) =>
+          `<div class="suggestion" onclick="captureAction(${i})"><div class="symbol">${a[0]} <span style="float:right;color:#a2d728">↗</span></div><strong>${a[1]}</strong><span>${a[2]}</span></div>`,
+      )
+      .join('')}</div>`;
+  else if (page === 'Tasks' && filter === 'Team Task')
+    c.innerHTML = `<div class="toprow"><button class="circle" onclick="go('More')">⊞</button><div class="spacer"></div><button class="circle" onclick="go('Connections')">⌁</button><button class="circle" onclick="openModal()">＋</button></div>${header('Tasks')}<div class="tabs">${['My Tasks', 'Team Task', 'Projects'].map((x) => `<button class="tab ${filter === x ? 'active' : ''}" onclick="filter='${x}';render()">${x}</button>`).join('')}</div><div class="card priority"><div class="eyetag">Team space</div><h3 class="section-title" style="margin-top:8px">A quieter place to coordinate</h3><p class="small">Shared tasks need a secure account and sync service. This preview keeps your lists on this device.</p><button class="toggle" onclick="go('Connections')">Explore connection options</button></div>`;
+  else if (page === 'Tasks' && filter === 'Projects')
+    c.innerHTML = `${header('Project tasks', 'Pick one project to see its next steps.')}<div class="tabs">${['My Tasks', 'Team Task', 'Projects'].map((x) => `<button class="tab ${filter === x ? 'active' : ''}" onclick="filter='${x}';render()">${x}</button>`).join('')}</div>${projects.map((p, i) => `<div class="card toolcard" onclick="openProjectIndex(${i})"><div class="section-title">${esc(p)}</div><div class="meta">${tasks.filter((t) => t.project === p).length} steps</div></div>`).join('')}`;
+  else if (page === 'Tasks')
+    c.innerHTML = `<div class="toprow"><button class="circle" onclick="go('More')">⊞</button><div class="spacer"></div><button class="circle" onclick="toast('Task filters are ready in My Tasks')">☷</button><button class="circle" onclick="openModal()">＋</button></div>${header('Tasks')}<div class="tabs">${['My Tasks', 'Team Task', 'Projects'].map((x) => `<button class="tab ${filter === x ? 'active' : ''}" onclick="filter='${x}';render()">${x}</button>`).join('')}</div><div class="row" style="margin:4px 0 13px"><h3 class="section-title">Your week, in focus</h3><span class="small" onclick="go('History')">View history</span></div><div class="card task-focus"><div class="row"><div><h3 class="section-title">Focus sessions</h3><div class="meta">${weeklyMinutes()} minutes logged · no streak to maintain</div></div><span class="percent" style="font-size:20px">${weeklySessions()} ${weeklySessions() === 1 ? 'session' : 'sessions'}</span></div><div class="chart">${weekData()
+      .map(
+        (d) =>
+          `<div class="day"><span class="bub">${d.minutes ? d.minutes + 'm' : '—'}</span><div class="barbg"></div><div class="barfill" data-height="${d.height}"></div><span class="daylabel">${d.label}</span></div>`,
+      )
+      .join(
+        '',
+      )}</div><button class="focusbutton" onclick="go('Focus')">✧ &nbsp;Start a focus session</button></div><div class="card priority"><div class="row"><h3>Top Priority</h3><span class="small">${tasks.filter((t) => !done.has(t.id)).length} open</span></div>${taskRows(tasks.filter((t) => !done.has(t.id)))}</div>`;
+  else if (page === 'Focus')
+    c.innerHTML = `${header('Focus', 'One thing at a time. You can begin again anytime.')}<div class="tabs">${[5, 15, 25, 45].map((n) => `<button class="tab ${secs === n * 60 ? 'active' : ''}" onclick="setTimer(${n})">${n} min</button>`).join('')}</div><div class="timer-ring"><div><div class="timer" id="timer" aria-live="polite">${timeFmt()}</div><div class="notice">${running ? 'You’re doing great. Stay with this moment.' : 'Ready when you are'}</div></div></div><div class="timer-controls"><button class="control" onclick="resetTimer()">Reset</button><button class="control primary" onclick="toggleTimer()">${running ? 'Pause' : 'Start focus'}</button></div>${soundControls()}<div class="card progress"><h3 class="section-title">A gentle restart</h3><p class="small">Got distracted? That’s okay. Take one breath, then return to your next small step.</p><button class="capture-btn" style="width:100%" onclick="go('History')">View session history</button></div>`;
+  else if (page === 'Projects')
+    c.innerHTML = `${header('Projects', 'Give related tasks a home.')}<button class="focusbutton" style="margin:0 0 14px" onclick="addProject()">＋ &nbsp;New project</button>${projects
+      .map((p, i) => {
+        let n = tasks.filter((t) => t.project === p).length;
+        return `<div class="card toolcard" onclick="openProjectIndex(${i})"><div class="row"><div><div class="section-title">${esc(p)}</div><div class="meta">${n} task${n === 1 ? '' : 's'} · saved on this device</div></div><span class="lime">↗</span></div><div class="bar project-progress" data-progress="${n ? 45 : 0}"></div></div>`;
+      })
+      .join('')}`;
+  else if (page === 'Project') {
+    let list = tasks.filter((t) => t.project === projectName);
+    c.innerHTML = `<div class="toprow"><button class="circle" onclick="go('Projects')">‹</button></div>${header(esc(projectName), 'Keep the next step small.')}<button class="focusbutton" style="margin:0 0 14px" onclick="openModal()">＋ &nbsp;Add a project task</button>${list.length ? taskRows(list) : '<div class="card priority"><div class="taskname">A clean slate</div><div class="meta">Add one small next step whenever you’re ready.</div></div>'}`;
+  } else if (page === 'Search')
+    c.innerHTML = `${header('Search', 'Find a task, idea, or saved note.')}<input aria-label="Search your tasks" placeholder="⌕  Search your space" style="width:100%;padding:15px;border-radius:16px;background:#ffffff0c;border:1px solid #ffffff16;color:white;font:14px 'DM Sans';outline:0" oninput="searchTasks(this.value)"><div id="searchResults" style="margin-top:14px">${taskRows()}</div>`;
+  else if (page === 'Discover')
+    c.innerHTML = `${header('Discover', 'Small, practical ideas for the way your brain works.')}<div class="card assistant" style="height:auto;min-height:143px"><div class="assistant-copy"><h3>ADHD, explained</h3><p>Clear, supportive learning. Sample content, not medical advice.</p><button class="ask" onclick="go('Videos')">Watch a short lesson</button></div><div class="orb">✧</div></div><div class="suggest">Try a small strategy</div><div class="grid">${[
+      ['01', 'Make starting easier', 'Try a tiny first step.', "go('AI Assistant')"],
+      ['02', 'Reset your attention', 'Try a short focus block.', 'startFive()'],
+      ['03', 'Reduce visual clutter', 'Show fewer things at once.', "setPref('simple')"],
+      ['04', 'Study in small rounds', 'Pick a short timer.', 'startFifteen()'],
+    ]
+      .map(
+        (p) =>
+          `<button class="suggestion" style="text-align:left;color:inherit" onclick="${p[3]}"><div class="symbol lime">${p[0]}</div><strong>${p[1]}</strong><span>${p[2]}</span></button>`,
+      )
+      .join(
+        '',
+      )}</div><a class="small" href="https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/" target="_blank" rel="noopener">Read practical strategies from an NHS partnership ↗</a>`;
+  else if (page === 'More')
+    c.innerHTML = `${header('Your space', 'The right tool for this moment.')}<div class="grid"><div class="suggestion" onclick="go('Videos')"><div class="symbol lime">✦</div><strong>Daily Lift</strong><span>Original animated mini-lessons</span></div><div class="suggestion" onclick="go('Medication')"><div class="symbol lime">◷</div><strong>Medication reminders</strong><span>Your plan, on your terms</span></div><div class="suggestion" onclick="go('Routine')"><div class="symbol lime">☼</div><strong>Gentle routines</strong><span>Make the first step visible</span></div><div class="suggestion" onclick="go('Watch')"><div class="symbol lime">◉</div><strong>Watch companion</strong><span>A glanceable wearable preview</span></div><div class="suggestion" onclick="go('Music')"><div class="symbol lime">♫</div><strong>Music for focus</strong><span>Soundscapes and your music apps</span></div><div class="suggestion" onclick="go('Connections')"><div class="symbol lime">⌁</div><strong>Connections & backup</strong><span>Move your data when you choose</span></div><div class="suggestion" onclick="go('Settings')"><div class="symbol lime">☷</div><strong>Your experience</strong><span>Set the app to feel right</span></div></div><div class="card priority" style="margin-top:13px"><div class="eyetag">Built around real life</div><p class="small">No streaks to lose. No catching up. Every return is a new starting point.</p></div>`;
+  else if (page === 'Medication')
+    c.innerHTML = `${header('Medication reminders', 'A local nudge for a schedule you set.')}<div class="card" style="padding:15px"><div class="eyetag">Your clinician’s directions come first</div><p class="small">Add only a medicine and time already prescribed to you. Morrow never suggests a medicine, dose, or schedule. Stored on this device. ${window.MorrowStorage.isPrivateVaultEnabled() ? 'Encrypted by your passcode while locked.' : 'Not encrypted unless you turn on private protection in Settings.'}</p><label class="small" for="medName">Reminder label</label><input id="medName" class="field" placeholder="e.g. Morning medication"><label class="small" for="medTime">Time</label><input id="medTime" class="field" type="time" value="08:00"><button class="primary-wide" onclick="addMed()">＋ Add reminder</button></div><div class="row" style="margin:18px 0 8px"><h3 class="section-title">Your reminders</h3><span class="small">${meds.length}</span></div>${meds.length ? meds.map((m) => `<div class="card med-row"><div class="lime">◷</div><div style="flex:1"><div class="taskname">${esc(m.name)}</div><div class="meta">${m.time} · every day · set by you</div></div><button class="toggle" onclick="markMed('${m.id}')">${m.last === todayKey() ? '✓ Logged' : 'Taken'}</button><button class="toggle" onclick="removeMed('${m.id}')">×</button></div>`).join('') : `<div class="card" style="padding:16px"><div class="taskname">No reminders added</div><div class="meta">That’s completely fine. Add one only if it would help you.</div></div>`}<div class="card priority" style="margin-top:13px"><div class="row"><h3 class="section-title">Gentle notifications</h3><button class="toggle" onclick="enableReminders()">${'Notification' in window && Notification.permission === 'granted' ? 'Enabled' : 'Turn on'}</button></div><div class="meta">Works while this app is open in this browser. A wearable or closed-app alarm needs a native app connection.</div></div><div class="notice" style="margin:12px 0">For missed or late doses, follow your medicine’s instructions or ask your pharmacist. This app will never tell you to double a dose.</div>`;
+  else if (page === 'Routine')
+    c.innerHTML = `${header('A gentle routine', 'Choose a tiny anchor. Skip or change any step.')}<div class="eyetag">A 3-step soft start</div>${[
+      ['Open the curtains', 'Let daylight in if that feels good.'],
+      ['Choose one next step', 'Write it down; park the rest for later.'],
+      ['Start for five minutes', 'You can stop when the timer ends.'],
+    ]
+      .map(
+        (r, i) =>
+          `<div class="card med-row"><button class="check ${routineDone.has(i) ? 'done' : ''}" aria-label="Complete ${r[0]}" onclick="toggleRoutine(${i})">${routineDone.has(i) ? '✓' : ''}</button><div><div class="taskname">${r[0]}</div><div class="meta">${r[1]}</div></div></div>`,
+      )
+      .join(
+        '',
+      )}<button class="focusbutton" onclick="setTimer(5);go('Focus')">Start a five-minute beginning</button><p class="small">Short starts and external reminders are practical strategies some people find useful. Try what fits; leave what doesn’t.</p>`;
+  else if (page === 'Watch')
+    c.innerHTML = `${header('Watch companion', 'The glanceable version of your next step.')}<div class="watchframe"><div class="watchapp">MORROW · RIGHT NOW</div><div style="font:600 13px Manrope;margin-top:14px">${tasks.find((t) => !done.has(t.id)) ? esc(tasks.find((t) => !done.has(t.id)).name) : 'You’re all caught up'}</div><div class="timer" id="watchTimer">${timeFmt()}</div><div class="small">One small step. Your pace.</div><button class="primary-wide" style="margin-top:17px" onclick="toggleTimer();render()">${running ? 'Pause' : 'Start'}</button><button class="toggle" style="margin-top:12px" onclick="completeNextTask()">✓ &nbsp;Mark this step done</button></div><div class="card priority"><div class="taskname">Wearable preview</div><div class="meta">This interactive mock watch runs on this screen. Real Apple Watch, Wear OS, health data, and haptic sync require native companion apps and permissions.</div></div>`;
+  else if (page === 'Settings')
+    c.innerHTML = `${header('Make it yours', 'A calmer screen is only one tap away.')}<div class="card priority appearance-card"><div class="taskname">Appearance</div><div class="meta">Choose the amount of contrast and visual detail that feels comfortable.</div><div class="appearance-options"><button class="toggle ${prefs.theme === 'dark' ? 'active' : ''}" aria-pressed="${prefs.theme === 'dark'}" onclick="setTheme('dark')">Dark</button><button class="toggle ${prefs.theme === 'light' ? 'active' : ''}" aria-pressed="${prefs.theme === 'light'}" onclick="setTheme('light')">Light</button><button class="toggle ${prefs.theme === 'low' ? 'active' : ''}" aria-pressed="${prefs.theme === 'low'}" onclick="setTheme('low')">Low stimulation</button></div></div><div class="card med-row"><div style="flex:1"><div class="taskname">Simpler home</div><div class="meta">Show fewer sections</div></div><button class="toggle" onclick="setPref('simple')">${prefs.simple ? 'On' : 'Off'}</button></div><div class="card med-row"><div style="flex:1"><div class="taskname">Low stimulation</div><div class="meta">Reduce decorative motion and glow</div></div><button class="toggle" onclick="setPref('quiet')">${prefs.quiet ? 'On' : 'Off'}</button></div><div class="card med-row"><div style="flex:1"><div class="taskname">Larger text</div><div class="meta">Increase text size in this preview</div></div><button class="toggle" aria-pressed="${prefs.large}" onclick="setPref('large')">${prefs.large ? 'On' : 'Off'}</button></div><div class="card med-row"><div style="flex:1"><div class="taskname">Dyslexia-friendly spacing</div><div class="meta">More open line spacing and less dense text</div></div><button class="toggle" aria-pressed="${prefs.dyslexia}" onclick="setPref('dyslexia')">${prefs.dyslexia ? 'On' : 'Off'}</button></div><div class="card priority" style="margin-top:13px"><div class="taskname">Privacy by default</div><div class="meta">Tasks and reminders stay in this browser’s local storage. Don’t use a shared device for sensitive reminders. Export or clear your data any time.</div><button class="toggle" style="margin-top:13px" onclick="clearData()">Clear my local data</button></div>`;
+  else if (page === 'Connections')
+    c.innerHTML = `${header('Your data, your choice', 'Useful ways to move your information today.')}<button class="focusbutton" style="margin-top:0" onclick="exportBackup()">↓ &nbsp;Download a backup</button><button class="focusbutton" style="margin-top:10px;background:#ffffff12;color:white" onclick="exportCalendar()">↗ &nbsp;Export tasks to calendar (.ics)</button><button class="focusbutton" style="margin-top:10px;background:#ffffff12;color:white" onclick="document.getElementById('backupInput').click()">↑ &nbsp;Restore a backup</button><button class="focusbutton" style="margin-top:10px;background:#ffffff12;color:white" onclick="shareTasks()">⇧ &nbsp;Share today’s list</button><button class="focusbutton" style="margin-top:10px;background:#ffffff12;color:white" onclick="installApp()">＋ &nbsp;Add to home screen</button><div class="card priority" style="margin-top:15px"><div class="taskname">Coming next: choose your connections</div><div class="meta">Calendar sync, cloud backup, email, smart home, and true watch sync need secure integrations and account setup. This standalone preview does not claim they’re connected.</div><div class="eyetag" style="margin-top:12px">Nothing is sent until you choose an export or share action.</div></div>`;
+  else if (page === 'Videos') {
+    let li = reelIndex < 0 ? dailyReelIndex() : reelIndex,
+      l = lessons[li];
+    c.innerHTML = `${header('Daily Lift', 'Original animated mini-lessons. Captions are always on.')}<div class="row" style="margin:4px 0 10px"><span class="eyetag">TODAY’S IDEA · ${watchedReels.size} explored · no streaks</span><button class="toggle" onclick="go('SavedLessons')">★ My shelf · ${savedReels.size}</button></div><div class="reel-wrap"><div class="reel-stage" id="reelStage" data-reel="${li % 4}" data-scene="0"><div class="reel-top"><span class="reel-index">MORROW MINI-REEL · ${Math.round(l.duration / 1000)} SEC</span><button class="toggle" aria-label="${savedReels.has(li) ? 'Remove from' : 'Save to'} my shelf" onclick="toggleSavedReel(${li})">${savedReels.has(li) ? '★ Saved' : '☆ Save'}</button></div><div class="reel-art"><div class="reel-object"><span id="reelIcon">${l.icon[0]}</span></div></div><div class="reel-copy"><div class="eyetag">A SMALL IDEA TO TRY</div><h2>${esc(l.title)}</h2><p id="reelCaption" aria-live="polite">${esc(l.hook)}</p><div class="reel-progress"><i id="reelProgress"></i></div></div></div><div class="reel-controls"><button class="primary-wide" id="reelPlayButton" onclick="toggleReel()">▶ Play mini-reel</button><button class="toggle" onclick="replayReel()">↺ Replay</button><button class="toggle" onclick="readReel()">◖ Listen</button></div><div class="row" style="margin:8px 0"><span class="small">${esc(l.scenes[Math.min(3, Math.floor((reelElapsed / l.duration) * 4))])}</span><button class="toggle" onclick="runLesson()">Try this now ↗</button></div></div><div class="eyetag">PICK YOUR NEXT MINI-REEL</div><div class="lesson-list">${lessons.map((x, i) => `<button class="lesson-pick ${i === li ? 'current' : ''}" data-topic="${mCategoryForLesson(x)}" ${mReelTopic === 'All' || mReelTopic === mCategoryForLesson(x) ? '' : 'hidden'} onclick="loadReel(${i})"><span>${i === dailyReelIndex() ? 'TODAY’S PICK' : 'MINI-REEL'} · ${Math.round(x.duration / 1000)} SEC</span><b>${esc(x.title)}</b><span>${esc(x.hook)}</span></button>`).join('')}</div><button class="toggle" onclick="go('Music')">♫ Pair this with a focus sound</button><div class="card priority" style="margin-top:12px"><div class="eyetag">From trusted educators</div><a class="small" href="https://www.adhdadult.uk/video-guides/" target="_blank" rel="noopener">ADHDadultUK video guides ↗</a><p class="meta">External sources open at their publisher. Morrow’s animated lessons are original learning prompts, not treatment or medical advice.</p><a class="small" href="https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/" target="_blank" rel="noopener">NHS practical strategies ↗</a></div>`;
+  } else if (page === 'SavedLessons')
+    c.innerHTML = `${header('My mini-reel shelf', 'Keep the ideas you want to return to.')}<button class="toggle" onclick="go('Videos')">‹ Back to Daily Lift</button>${savedReels.size ? [...savedReels].map((i) => `<button class="card lesson-pick" style="display:block;width:100%;max-width:none;margin:9px 0" onclick="loadReel(${i})"><span>YOUR SAVED IDEA</span><b>${esc(lessons[i].title)}</b><span>${esc(lessons[i].hook)}</span></button>`).join('') : '<div class="card priority"><h3 class="section-title">Nothing saved yet</h3><p class="small">Tap ☆ Save on any mini-reel and it will be here for later.</p></div>'}`;
+  else if (page === 'Music')
+    c.innerHTML = `${header('Music for focus', 'Sound that fits this session, your way.')}<div class="card priority"><div class="eyetag">START HERE · PRIVATE SOUNDSCAPES</div><p class="small">Generate soft rain, low brown noise, or a gentle tone right here. Tap Play to start; nothing autoplays. Soundscapes run while Morrow stays open.</p></div>${soundControls()}<div class="card priority" style="margin-top:14px"><div class="eyetag">OPEN YOUR MUSIC APP</div><h3 class="section-title" style="margin-top:7px">Keep using the music you love</h3><p class="small">Choose a style, then open your music app. Your focus timer stays here; local soundscapes pause when you hand off.</p><label for="musicMood" class="small">Choose a music mood</label><select class="field" id="musicMood" onchange="setMusicMood(this.value)">${[
+      ['focus instrumental', 'Instrumental focus'],
+      ['lofi beats', 'Lo-fi beats'],
+      ['ambient music', 'Ambient'],
+      ['nature sounds', 'Nature sounds'],
+      ['music I already love', 'My own favorites'],
+    ]
+      .map((x) => `<option value="${esc(x[0])}" ${musicMood === x[0] ? 'selected' : ''}>${x[1]}</option>`)
+      .join('')}</select>${[
+      ['Spotify', 'S', 'https://open.spotify.com/search/'],
+      ['Apple Music', '♫', 'https://music.apple.com/search?term='],
+      ['YouTube Music', '▶', 'https://music.youtube.com/search?q='],
+    ]
+      .map(
+        (x) =>
+          `<a class="card music-service" href="${x[2]}${encodeURIComponent(musicMood)}" target="_blank" rel="noopener" onclick="pauseForProvider()"><span class="service-dot">${x[1]}</span><span><b class="taskname">${x[0]}</b><span class="meta" style="display:block">Search “${esc(musicMood)}” in ${x[0]}</span></span><span class="service-open">Open ↗</span></a>`,
+      )
+      .join(
+        '',
+      )}<p class="notice">These links open the selected provider. Direct playback controls need its approved developer integration and your sign-in; this preview never asks for your music password.</p></div>`;
+  else if (page === 'History')
+    c.innerHTML = `${header('Focus history', 'Every session counts, including the short ones.')}<div class="card progress"><div class="row"><h3 class="section-title">Sessions logged here</h3><span class="datechip">${sessions.length}</span></div>${
+      sessions.length
+        ? sessions
+            .slice(0, 20)
+            .map((x) => `<div class="substep">${new Date(x.date).toLocaleString()} · ${x.minutes} minute focus</div>`)
+            .join('')
+        : '<p class="small">Your first focus session will show up here. There’s no streak to maintain.</p>'
+    }</div><button class="focusbutton" onclick="go('Focus')">Start a gentle session</button>`;
+  else
+    c.innerHTML = `${header('AI Assistant', 'A thoughtful space to plan your next step.')}<div class="card" style="padding:18px;margin-top:10px"><div class="lime" style="font-size:26px">✧</div><h3 class="section-title" style="margin-top:12px">Make the first step smaller</h3><p class="sub">This preview uses a simple on-device helper, not a live AI model. Your text stays in this browser.</p><input id="planInput" class="field" placeholder="What feels hard to start today?"><button class="primary-wide" onclick="createPlan()">Show me a smaller start</button><div id="planOutput"></div></div><div class="suggest">A few gentle tools</div><div class="grid"><div class="suggestion" onclick="go('Routine')"><strong>Start for five</strong><span>A tiny beginning, then decide.</span></div><div class="suggestion" onclick="go('Focus')"><strong>Reset the timer</strong><span>Come back without catching up.</span></div><div class="suggestion" onclick="go('Videos')"><strong>Learn in a minute</strong><span>Explore curated resources.</span></div><div class="suggestion" onclick="go('Medication')"><strong>Remember your plan</strong><span>Your prescribed schedule only.</span></div></div>`;
+  if (page === 'Videos') updateReel();
+}
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function weekData() {
+  let days = [];
+  for (let ago = 4; ago >= 0; ago--) {
+    let d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ago);
+    let key = dateKey(d),
+      minutes = sessions
+        .filter((x) => dateKey(new Date(x.date)) === key)
+        .reduce((sum, x) => sum + (Number(x.minutes) || 0), 0);
+    days.push({ date: d, key, minutes, label: d.toLocaleDateString([], { weekday: 'short' }), height: 0 });
+  }
+  let max = Math.max(...days.map((x) => x.minutes), 1);
+  days.forEach((x) => (x.height = x.minutes ? Math.max(8, Math.round((x.minutes / max) * 88)) : 0));
+  return days;
+}
+function weeklyMinutes() {
+  return weekData().reduce((n, d) => n + d.minutes, 0);
+}
+function weeklySessions() {
+  let keys = new Set(weekData().map((d) => d.key));
+  return sessions.filter((x) => keys.has(dateKey(new Date(x.date)))).length;
+}
+function go(p) {
+  if (p !== 'Videos') window.speechSynthesis?.cancel();
+  if (p !== 'Videos' && reelPlaying) {
+    reelElapsed += Date.now() - reelStartedAt;
+    reelPlaying = false;
+    clearInterval(reelTimer);
+  }
+  page = p;
+  render();
+  document.querySelector('.content').scrollTop = 0;
+}
+function toggle(id) {
+  done.has(id) ? done.delete(id) : done.add(id);
+  persist();
+  render();
+}
+function completeNextTask() {
+  let t = tasks.find((x) => !done.has(x.id));
+  if (!t) {
+    toast('Nothing on your list needs finishing');
+    return;
+  }
+  done.add(t.id);
+  persist();
+  render();
+  toast('Marked done. Continue at your pace.');
+}
+function toggleRoutine(i) {
+  routineDone.has(i) ? routineDone.delete(i) : routineDone.add(i);
+  persist();
+  render();
+}
+let captureReturnFocus = null;
+function openModal() {
+  captureReturnFocus = document.activeElement;
+  document.getElementById('modal').setAttribute('aria-hidden', 'false');
+  let sel = document.getElementById('captureProject');
+  sel.innerHTML =
+    '<option value="">No project</option>' +
+    projects.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+  if (projectName && page === 'Project') sel.value = projectName;
+  document.getElementById('modal').classList.add('show');
+  setTimeout(() => document.getElementById('captureText').focus(), 100);
+}
+function closeModal() {
+  let modal = document.getElementById('modal');
+  modal.classList.remove('show');
+  modal.setAttribute('aria-hidden', 'true');
+  captureReturnFocus?.focus?.();
+}
+function captureAction(i) {
+  if (i === 0 || i === 4) go('Videos');
+  else if (i === 2) voice();
+  else if (i === 3) upload();
+  else {
+    openModal();
+    document.getElementById('captureText').value = i === 1 ? 'Meeting notes: ' : 'Link to revisit: ';
+  }
+}
+function saveCapture() {
+  let s = document.getElementById('captureText').value.trim();
+  if (!s) {
+    toast('Write a quick thought first');
+    return;
+  }
+  let due = document.getElementById('captureDate').value,
+    priority = document.getElementById('capturePriority').value;
+  tasks.unshift({
+    id: rid(),
+    name: s,
+    meta: due ? `Due ${due}` : 'Just captured · Today',
+    due,
+    tag: priority,
+    project: document.getElementById('captureProject').value || '',
+  });
+  persist();
+  document.getElementById('captureText').value = '';
+  document.getElementById('captureDate').value = '';
+  closeModal();
+  toast('Saved. You can sort it out later.');
+  if (page === 'Tasks' || page === 'Home' || page === 'Project') render();
+}
+function rid() {
+  return 'z' + Math.random().toString(36).slice(2, 10);
+}
+function todayKey() {
+  let d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function toast(s) {
+  let t = document.getElementById('toast');
+  t.textContent = s;
+  t.classList.add('show');
+  clearTimeout(window.toastTimeout);
+  window.toastTimeout = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function voice() {
+  if (!confirm('Use your microphone for speech-to-text? Your browser may process the audio.')) return;
+  let SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    toast('Speech recognition is unavailable in this browser');
+    return;
+  }
+  closeModal();
+  openModal();
+  let r = new SR();
+  r.lang = navigator.language || 'en-US';
+  r.interimResults = false;
+  r.onresult = (e) => {
+    document.getElementById('captureText').value = e.results[0][0].transcript;
+    toast('Speech captured. Review before saving.');
+  };
+  r.onerror = () => toast('Speech capture ended. You can type instead.');
+  r.start();
+}
+function upload() {
+  document.getElementById('fileInput').click();
+}
+function attachFile(input) {
+  let f = input.files && input.files[0];
+  if (!f) return;
+  tasks.unshift({
+    id: rid(),
+    name: `Review attachment: ${f.name}`,
+    meta: `${Math.round(f.size / 1024)} KB · selected on this device`,
+    tag: 'Attachment',
+  });
+  persist();
+  input.value = '';
+  toast('Added the attachment name to your tasks. File content stays on your device.');
+  if (page === 'Home' || page === 'Tasks') render();
+}
+function setTimer(n) {
+  selectedMinutes = n;
+  secs = n * 60;
+  render();
+}
+function startFive() {
+  setTimer(5);
+  go('Focus');
+}
+function startFifteen() {
+  setTimer(15);
+  go('Focus');
+}
+function timeFmt() {
+  return window.MorrowTimer.formatSeconds(secs);
+}
+function tick() {
+  if (secs > 0) {
+    secs--;
+    let el = document.querySelector('#timer,#watchTimer');
+    if (el) el.textContent = timeFmt();
+  } else {
+    clearInterval(timerId);
+    running = false;
+    sessions.unshift({ date: new Date().toISOString(), minutes: selectedMinutes });
+    persist();
+    toast('Focus session complete. Take a gentle break.');
+    render();
+  }
+}
+function toggleTimer() {
+  running = !running;
+  clearInterval(timerId);
+  if (running) timerId = setInterval(tick, 1000);
+  render();
+}
+function resetTimer() {
+  running = false;
+  clearInterval(timerId);
+  secs = 25 * 60;
+  render();
+}
+function searchTasks(q) {
+  let result = document.getElementById('searchResults');
+  if (result) result.innerHTML = taskRows(tasks.filter((t) => t.name.toLowerCase().includes(q.toLowerCase())));
+}
+function chooseSound(k) {
+  if (!(k in soundLabels)) return;
+  soundKind = k;
+  persist();
+  if (soundPlaying) startSound();
+  else render();
+}
+function teardownAudio() {
+  if (audioContext) {
+    try {
+      soundNodes.forEach((n) => {
+        try {
+          n.stop?.();
+        } catch (e) {}
+        try {
+          n.disconnect?.();
+        } catch (e) {}
+      });
+      soundMaster?.disconnect();
+      audioContext.close();
+    } catch (e) {}
+  }
+  audioContext = null;
+  soundMaster = null;
+  soundNodes = [];
+}
+async function startSound() {
+  if (soundKind === 'off') {
+    soundPlaying = false;
+    return;
+  }
+  try {
+    teardownAudio();
+    let C = window.AudioContext || window.webkitAudioContext;
+    if (!C) {
+      toast('Local soundscapes are not supported in this browser');
+      return;
+    }
+    audioContext = new C();
+    await audioContext.resume();
+    soundMaster = audioContext.createGain();
+    soundMaster.gain.value = soundVolume * 0.36;
+    soundMaster.connect(audioContext.destination);
+    if (soundKind === 'tone') {
+      [174, 220].forEach((hz, i) => {
+        let o = audioContext.createOscillator(),
+          g = audioContext.createGain();
+        o.type = i ? 'sine' : 'triangle';
+        o.frequency.value = hz;
+        g.gain.value = i ? 0.32 : 0.52;
+        o.connect(g);
+        g.connect(soundMaster);
+        o.start();
+        soundNodes.push(o, g);
+      });
+    } else {
+      let len = audioContext.sampleRate * 3,
+        b = audioContext.createBuffer(1, len, audioContext.sampleRate),
+        d = b.getChannelData(0),
+        last = 0;
+      for (let i = 0; i < len; i++) {
+        let w = Math.random() * 2 - 1;
+        if (soundKind === 'brown') {
+          last = (last + 0.025 * w) / 1.025;
+          d[i] = last * 3.5;
+        } else d[i] = w;
+      }
+      let src = audioContext.createBufferSource(),
+        filter = audioContext.createBiquadFilter();
+      src.buffer = b;
+      src.loop = true;
+      filter.type = soundKind === 'rain' ? 'bandpass' : 'lowpass';
+      filter.frequency.value = soundKind === 'rain' ? 1250 : 430;
+      filter.Q.value = soundKind === 'rain' ? 0.55 : 0.7;
+      src.connect(filter);
+      filter.connect(soundMaster);
+      src.start();
+      soundNodes.push(src, filter);
+    }
+    soundPlaying = true;
+    persist();
+    render();
+  } catch (e) {
+    teardownAudio();
+    soundPlaying = false;
+    toast('Sound could not start. Try again or choose a provider.');
+  }
+}
+function stopSound() {
+  soundPlaying = false;
+  teardownAudio();
+  persist();
+  render();
+}
+function setSoundVolume(v) {
+  soundVolume = Number(v);
+  if (soundMaster) soundMaster.gain.setTargetAtTime(soundVolume * 0.36, audioContext.currentTime, 0.08);
+  persist();
+  let label = document.querySelector('.music-player .row span.small:last-child');
+  if (label) label.textContent = Math.round(soundVolume * 100) + '%';
+}
+function setMusicMood(v) {
+  musicMood = v;
+  persist();
+  render();
+}
+function pauseForProvider() {
+  if (soundPlaying) {
+    soundPlaying = false;
+    teardownAudio();
+    persist();
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && page === 'Music') render();
+});
+function dailyReelIndex() {
+  let d = new Date();
+  return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000) % lessons.length;
+}
+function loadReel(i) {
+  clearInterval(reelTimer);
+  reelPlaying = false;
+  reelElapsed = 0;
+  reelIndex = i;
+  page = 'Videos';
+  window.speechSynthesis?.cancel();
+  persist();
+  render();
+}
+function toggleSavedReel(i) {
+  savedReels.has(i) ? savedReels.delete(i) : savedReels.add(i);
+  persist();
+  render();
+}
+function updateReel() {
+  let i = reelIndex < 0 ? dailyReelIndex() : reelIndex,
+    l = lessons[i],
+    progress = Math.min(1, reelElapsed / l.duration),
+    scene = Math.min(3, Math.floor(progress * 4)),
+    stage = document.getElementById('reelStage');
+  if (!stage) return;
+  stage.dataset.scene = String(scene);
+  let icon = document.getElementById('reelIcon'),
+    caption = document.getElementById('reelCaption'),
+    bar = document.getElementById('reelProgress'),
+    btn = document.getElementById('reelPlayButton');
+  if (icon) icon.textContent = l.icon[scene];
+  if (caption) caption.textContent = l.scenes[scene];
+  if (bar) bar.dataset.progress = String(Math.round(progress * 100));
+  if (btn) btn.textContent = reelPlaying ? 'Ⅱ Pause mini-reel' : '▶ Play mini-reel';
+  if (reelPlaying && progress >= 1) {
+    clearInterval(reelTimer);
+    reelPlaying = false;
+    watchedReels.add(i);
+    persist();
+    if (btn) btn.textContent = '↻ Play again';
+    toast('One small idea, ready when you are');
+  }
+}
+function toggleReel() {
+  if (reelPlaying) {
+    reelElapsed += Date.now() - reelStartedAt;
+    reelPlaying = false;
+    clearInterval(reelTimer);
+    updateReel();
+    return;
+  }
+  if (reelElapsed >= lessons[reelIndex < 0 ? dailyReelIndex() : reelIndex].duration) reelElapsed = 0;
+  reelStartedAt = Date.now();
+  reelPlaying = true;
+  updateReel();
+  reelTimer = setInterval(() => {
+    reelElapsed = Date.now() - reelStartedAt + reelElapsed;
+    reelStartedAt = Date.now();
+    updateReel();
+  }, 250);
+}
+function replayReel() {
+  clearInterval(reelTimer);
+  reelElapsed = 0;
+  reelPlaying = false;
+  toggleReel();
+}
+function readReel() {
+  if (!('speechSynthesis' in window)) {
+    toast('Read-aloud is unavailable in this browser');
+    return;
+  }
+  let i = reelIndex < 0 ? dailyReelIndex() : reelIndex,
+    l = lessons[i];
+  speechSynthesis.cancel();
+  let u = new SpeechSynthesisUtterance(l.title + '. ' + l.hook + ' ' + l.scenes.join(' '));
+  u.rate = 0.92;
+  speechSynthesis.speak(u);
+}
+function runLesson() {
+  let i = reelIndex < 0 ? dailyReelIndex() : reelIndex,
+    action = lessons[i].run;
+  clearInterval(reelTimer);
+  reelPlaying = false;
+  if (action === 'startFive') startFive();
+  else if (action === 'startFifteen') startFifteen();
+  else if (action === 'openModal') openModal();
+  else if (action === 'calmScreen') {
+    prefs.simple = true;
+    persist();
+    go('Home');
+  } else if (action === 'goAssistant') go('AI Assistant');
+}
+function openProjectIndex(i) {
+  projectName = projects[i];
+  page = 'Project';
+  render();
+}
+function addProject() {
+  let n = prompt('Name your project');
+  if (n && n.trim()) {
+    projects.push(n.trim());
+    persist();
+    render();
+  }
+}
+function addMed() {
+  if (typeof mIsPrivateDataLocked === 'function' && mIsPrivateDataLocked()) {
+    toast('Unlock private details in Settings before editing reminders');
+    go('Settings');
+    return;
+  }
+  let name = document.getElementById('medName').value.trim(),
+    time = document.getElementById('medTime').value;
+  if (!name || !time) {
+    toast('Add a reminder label and time');
+    return;
+  }
+  meds.push({ id: rid(), name, time, last: '' });
+  persist();
+  render();
+  toast('Reminder saved on this device');
+}
+function removeMed(id) {
+  meds = meds.filter((m) => m.id !== id);
+  persist();
+  render();
+}
+function markMed(id) {
+  let m = meds.find((x) => x.id === id);
+  if (m) {
+    m.last = todayKey();
+    persist();
+    render();
+    toast('Logged for today');
+  }
+}
+function enableReminders() {
+  if (!('Notification' in window)) {
+    toast('Browser notifications are unavailable here');
+    return;
+  }
+  Notification.requestPermission().then((p) => {
+    toast(p === 'granted' ? 'Gentle reminders enabled' : 'Notifications were not enabled');
+    if (p === 'granted') startMedChecks();
+    render();
+  });
+}
+let medCheckId = null;
+function startMedChecks() {
+  if (medCheckId) clearInterval(medCheckId);
+  medCheckId = setInterval(() => {
+    if (document.visibilityState !== 'visible' || Notification.permission !== 'granted') return;
+    let now = new Date(),
+      hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    meds
+      .filter((m) => m.time === hm && m.notified !== todayKey() && m.last !== todayKey())
+      .forEach((m) => {
+        new Notification('A reminder you set', {
+          body: 'Check your personal reminder in Morrow.',
+          tag: `zarvora-${m.id}-${todayKey()}`,
+        });
+        m.notified = todayKey();
+        persist();
+      });
+  }, 25000);
+}
+function createPlan() {
+  let v = document.getElementById('planInput').value.trim();
+  if (!v) {
+    toast('Tell me one thing you want to begin');
+    return;
+  }
+  let title = v.replace(/[.!?]+$/, '');
+  planDraft = [
+    `Open what you need for “${title}”`,
+    `Spend five minutes on one tiny part`,
+    `Pause and choose: continue, rest, or ask for help`,
+  ];
+  document.getElementById('planOutput').innerHTML =
+    `<div class="card priority substeps"><div class="eyetag">A gentle starting plan · made on this device</div>${planDraft.map((s, i) => `<div class="substep">${i + 1}. ${esc(s)}</div>`).join('')}<button class="toggle" style="margin-top:10px" onclick="savePlan()">Add steps to my tasks</button></div>`;
+}
+function savePlan() {
+  planDraft.forEach((s) => tasks.push({ id: rid(), name: s, meta: 'A small step · Today', tag: 'Plan' }));
+  persist();
+  toast('Your small steps are on your list');
+  filter = 'My Tasks';
+  go('Tasks');
+}
+function addMedReminderCheck() {
+  if ('Notification' in window && Notification.permission === 'granted') startMedChecks();
+}
+function setPref(k) {
+  prefs[k] = !prefs[k];
+  persist();
+  render();
+}
+function setTheme(name) {
+  prefs.theme = ['dark', 'light', 'low'].includes(name) ? name : 'dark';
+  persist();
+  render();
+  toast('Appearance updated');
+}
+async function clearData() {
+  if (
+    confirm(
+      'Clear Morrow tasks, reminders, private details, settings, and local backups from this browser? This cannot be undone.',
+    )
+  ) {
+    await window.MorrowStorage.clearMorrowStorage();
+    location.reload();
+  }
+}
+function download(text, name, type) {
+  let a = document.createElement('a'),
+    u = URL.createObjectURL(new Blob([text], { type }));
+  a.href = u;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+function exportBackup() {
+  download(
+    JSON.stringify(
+      {
+        version: 1,
+        tasks,
+        completed: [...done],
+        medicationReminders: meds,
+        focusSessions: sessions,
+        projects,
+        routineDate: todayKey(),
+        routineDone: [...routineDone],
+      },
+      null,
+      2,
+    ),
+    'morrow-backup.json',
+    'application/json',
+  );
+  toast('Backup downloaded');
+}
+function restoreBackup(input) {
+  let f = input.files && input.files[0];
+  if (!f) return;
+  let reader = new FileReader();
+  reader.onload = () => {
+    try {
+      let d = JSON.parse(reader.result);
+      if (!Array.isArray(d.tasks)) throw Error();
+      if (!confirm('Replace this browser’s Zarvora data with the selected backup?')) return;
+      let idMap = new Map();
+      tasks = d.tasks.map((t) => {
+        let id = rid();
+        idMap.set(t.id, id);
+        return {
+          id,
+          name: String(t.name || 'Untitled task'),
+          meta: String(t.meta || ''),
+          tag: String(t.tag || 'Task'),
+          project: String(t.project || ''),
+          due: String(t.due || ''),
+        };
+      });
+      done = new Set((d.completed || []).map((id) => idMap.get(id)).filter(Boolean));
+      meds = (Array.isArray(d.medicationReminders) ? d.medicationReminders : []).map((m) => ({
+        id: rid(),
+        name: String(m.name || 'Reminder'),
+        time: /^\d{2}:\d{2}$/.test(m.time) ? m.time : '08:00',
+        last: '',
+      }));
+      sessions = d.focusSessions || [];
+      projects = d.projects || projects;
+      persist();
+      render();
+      toast('Backup restored on this device');
+    } catch (e) {
+      toast('That file is not a Zarvora backup');
+    }
+  };
+  reader.readAsText(f);
+  input.value = '';
+}
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+});
+async function installApp() {
+  if (installPrompt) {
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+  } else toast('Use your browser menu → Add to Home Screen');
+}
+function icsEscape(v) {
+  return String(v || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+function exportCalendar() {
+  let now = new Date(),
+    ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Morrow//Focus Companion//EN',
+      ...tasks
+        .filter((t) => !done.has(t.id))
+        .map(
+          (t) =>
+            `BEGIN:VTODO\nUID:${t.id}@morrow.local\nDTSTAMP:${now
+              .toISOString()
+              .replace(/[-:]/g, '')
+              .replace(
+                /\.\d+Z/,
+                'Z',
+              )}\nSUMMARY:${icsEscape(t.name)}${t.due ? `\nDUE;VALUE=DATE:${t.due.replace(/-/g, '')}` : ''}\nDESCRIPTION:${icsEscape(t.meta || '')}\nEND:VTODO`,
+        ),
+      'END:VCALENDAR',
+    ].join('\n');
+  download(ics, 'morrow-tasks.ics', 'text/calendar');
+  toast('Calendar file exported');
+}
+async function shareTasks() {
+  let text =
+    'My next steps:\n' +
+    tasks
+      .filter((t) => !done.has(t.id))
+      .map((t) => '• ' + t.name)
+      .join('\n');
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'My Morrow list', text });
+    } catch (e) {}
+  } else if (navigator.clipboard) {
+    await navigator.clipboard.writeText(text);
+    toast('Copied your list to clipboard');
+  } else toast('Sharing is not available in this browser');
+}
+function updateClock() {
+  let e = document.getElementById('clockNow');
+  if (e) e.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+/* Morrow product layer — personalized focus and ADHD support, powered by Zarvora. */
+const mRootRead = () => window.MorrowStorage.readLegacyRoot();
+const mSaved = mRootRead().morrow || {};
+let mProfile = { ...(mSaved.profile || {}) };
+let mCourseDone = new Set(mSaved.courseDone || []);
+let mCourseSelected = Number(mSaved.courseSelected || 0);
+let mFocusMethod = mSaved.focusMethod === 'Gentle 15 / 3' ? 'Gentle · 15 / 3' : mSaved.focusMethod || 'Gentle · 15 / 3';
+let mVoiceURI = mSaved.voiceURI || '';
+let mVoicePrompts = !!mSaved.voicePrompts;
+let mFocusLocked = false;
+let mIsBreak = false;
+let mWeather = mSaved.weather || 'clear';
+let mSleep = { ...(mSaved.sleep || {}) };
+let mCircle = { ...(mSaved.circle || {}) };
+let mCare = { ...(mSaved.care || {}) };
+let mTomorrow = { ...(mSaved.tomorrow || {}) };
+let mReelTopic = 'All';
+let mTierPreview = mSaved.tierPreview || 'free';
+let mReminderSent = { ...(mSaved.reminderSent || {}) };
+let mSetupStep = Math.max(0, Math.min(3, Number(mSaved.setupStep) || 0));
+const mMethods = {
+  'Quick start · 5 / 2': { focus: 5, rest: 2 },
+  'Gentle · 15 / 3': { focus: 15, rest: 3 },
+  'Pomodoro · 25 / 5': { focus: 25, rest: 5 },
+  'Deep work · 45 / 10': { focus: 45, rest: 10 },
+  'Long flow · 50 / 10': { focus: 50, rest: 10 },
+};
+if (!running) {
+  selectedMinutes = (mMethods[mFocusMethod] || mMethods['Gentle · 15 / 3']).focus;
+  secs = selectedMinutes * 60;
+}
+const mCourse = [
+  [
+    'Notice your patterns',
+    'For a few minutes, note when starting felt easier and what was happening around you. No score.',
+  ],
+  [
+    'Choose one capture place',
+    'Put a note or task in one trusted inbox so new thoughts do not need to stay in working memory.',
+  ],
+  ['Make the next action visible', 'Rewrite one vague task as a physical action you can see and do.'],
+  ['Try a tiny start', 'Set a five minute timer, begin one piece, then choose whether to continue.'],
+  ['Make time visible', 'Pick a short timer that feels usable today. Leave a little room to stop.'],
+  ['Move one friction point', 'Put the material, link, or tool you need within reach before the session.'],
+  ['Keep what helped', 'Name one thing that made starting easier. Keep it; skip what did not fit.'],
+  ['Choose a focus shape', 'Try a short sprint, a classic Pomodoro, or a longer block. Notice which felt kindest.'],
+  ['Plan the pause', 'Decide what a useful break looks like before you need one: water, stretch, or fresh air.'],
+  ['Try company if useful', 'If it helps you, invite a quiet body double or use a co-working session.'],
+  ['Adjust your sound', 'Try quiet, music, or ambient noise and choose what helps you stay with the task.'],
+  ['Leave a bookmark', 'Before switching tasks, write the next action so returning takes less effort.'],
+  ['Use an if-then cue', 'Example: after lunch, I will open the document and write one heading. Change it to fit.'],
+  ['Make a soft reset', 'Choose a short reset cue: breathe out, look away, and name one next step.'],
+  ['Review without a grade', 'Which support helped? Which one added friction? Update your personal toolkit.'],
+  ['Use active recall', 'For study, close your notes and write what you can remember before checking them.'],
+  ['Space a return', 'Schedule a brief review later rather than relying on one long reread.'],
+  ['Mix practice gently', 'Alternate two related question types if that makes practice more engaging.'],
+  [
+    'Practice the real format',
+    'For exam prep, use a small set of practice questions and review explanations at your pace.',
+  ],
+  ['Protect a buffer', 'Place a draft or review block before the due date when you can.'],
+  ['Preview a workday', 'Pick up to three priorities, then leave open space for interruptions.'],
+  ['Match task to energy', 'If you can, put a demanding task in the part of the day when you tend to feel clearest.'],
+  ['Make handoffs visible', 'Write the next action before meetings, breaks, or context changes.'],
+  ['Create a landing spot', 'Choose one visible place for the everyday items you often need to find.'],
+  ['Shape a wind-down', 'Pick a repeatable cue for the end of the day. Keep it simple and realistic.'],
+  ['Add a movement pause', 'Try a brief stretch or walk between blocks if that feels good for you.'],
+  [
+    'Name the feeling',
+    'When stuck, try naming the feeling and the smallest helpful action. No self-criticism required.',
+  ],
+  ['Ask for a useful adjustment', 'Write down one change in your space, instructions, or timing that might help.'],
+  ['Choose your three supports', 'Select the three tools from this month that you want to keep using.'],
+  ['Build your next-month map', 'Set a gentle weekly review, a capture place, and one next step for the month ahead.'],
+].map((x, i) => ({ day: i + 1, title: x[0], action: x[1] }));
+function mWrite() {
+  try {
+    const root = mRootRead();
+    root.morrow = {
+      profile: mProfile,
+      courseDone: [...mCourseDone],
+      courseSelected: mCourseSelected,
+      focusMethod: mFocusMethod,
+      voiceURI: mVoiceURI,
+      voicePrompts: mVoicePrompts,
+      weather: mWeather,
+      sleep: mSleep,
+      circle: mCircle,
+      care: mCare,
+      tomorrow: mTomorrow,
+      tierPreview: mTierPreview,
+      reminderSent: mReminderSent,
+      setupStep: mSetupStep,
+    };
+    window.MorrowStorage.syncLegacyRoot(root);
+  } catch (e) {}
+}
+const mBasePersist = persist;
+persist = function () {
+  mBasePersist();
+  mWrite();
+};
+function mEsc(x) {
+  return typeof esc === 'function'
+    ? esc(String(x ?? ''))
+    : String(x ?? '').replace(
+        /[&<>"']/g,
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+      );
+}
+function mDateISO(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function mTomorrowDate() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return mDateISO(d);
+}
+function mClockLabel(v) {
+  if (!v) return 'Choose a time';
+  const [h, m] = v.split(':').map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+function mNextCourseDay() {
+  for (let i = 1; i <= 30; i++) if (!mCourseDone.has(i)) return i;
+  return 30;
+}
+function mFriendlyGoal() {
+  return mProfile.goal || 'make the day feel more manageable';
+}
+function mPersonalQuote() {
+  const name = mProfile.name ? `${mProfile.name}, ` : '';
+  const why = mProfile.motivation ? `You told yourself “${mProfile.motivation}.” ` : '';
+  const lines = [
+    `${name}${why}You do not need to solve the whole day; choose one useful next step.`,
+    `${name}your pace can change. A short return still counts.`,
+    `${name}a plan is a support, not a promise. Leave room for the day you actually have.`,
+  ];
+  return lines[(new Date().getDate() + mCourseDone.size) % lines.length];
+}
+function mRoleLabel() {
+  return mProfile.role || 'Everyday focus';
+}
+function mPage(title, sub, body) {
+  return `<div class="morrow-page morrow-animated">${header(title, sub)}${body}</div>`;
+}
+function mActionCard(iconText, title, desc, route) {
+  return `<button type="button" class="suggestion morrow-action" onclick="go('${route}')"><span class="symbol">${iconText}</span><b>${title}</b><span>${desc}</span></button>`;
+}
+function mSetupHTML() {
+  const steps = ['Your day', 'Your goal', 'Your reason', 'Your screen'];
+  let fields = '';
+  if (mSetupStep === 0)
+    fields = `<label for="mSetupName">What should we call you? <span class="small">(optional)</span></label><input id="mSetupName" class="morrow-field" maxlength="32" placeholder="Your name" value="${mEsc(mProfile.name || '')}"><label for="mSetupRole">What does most of your week look like?</label><select id="mSetupRole" class="morrow-field">${['A bit of everything', 'Work', 'University / college', 'USMLE / professional exams', 'Caregiving / home'].map((x) => `<option ${mProfile.role === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+  if (mSetupStep === 1)
+    fields = `<label for="mSetupGoal">What would you like help with first?</label><select id="mSetupGoal" class="morrow-field">${['Start tasks more easily', 'Study with a steadier rhythm', 'Plan a predictable workday', 'Build routines that fit', 'Sleep and morning rhythm', 'Make room for life outside work'].map((x) => `<option ${mProfile.goal === x ? 'selected' : ''}>${x}</option>`).join('')}</select><p class="morrow-footnote">You can change this any time. Morrow adapts suggestions to your chosen track.</p>`;
+  if (mSetupStep === 2)
+    fields = `<label for="mSetupMotivation">What matters to you about that goal? <span class="small">(optional)</span></label><input id="mSetupMotivation" class="morrow-field" maxlength="120" placeholder="A person, dream, value, or reason" value="${mEsc(mProfile.motivation || '')}"><p class="morrow-footnote">This stays on this device and shapes your private encouragement. Skip it if you prefer.</p>`;
+  if (mSetupStep === 3)
+    fields = `<label for="mSetupTheme">Choose your screen atmosphere</label><select id="mSetupTheme" class="morrow-field"><option value="dark" ${prefs.theme === 'dark' ? 'selected' : ''}>Obsidian · calm dark</option><option value="light" ${prefs.theme === 'light' ? 'selected' : ''}>Soft daylight</option><option value="low" ${prefs.theme === 'low' ? 'selected' : ''}>Low stimulation</option></select><label for="mSetupSound">Sound when a focus session starts</label><select id="mSetupSound" class="morrow-field">${Object.entries(
+      soundLabels,
+    )
+      .map(([key, label]) => `<option value="${key}" ${soundKind === key ? 'selected' : ''}>${mEsc(label)}</option>`)
+      .join(
+        '',
+      )}<option value="off">No sound</option></select><p class="morrow-footnote">Sounds begin only when you start a focus timer. You can change both choices later.</p>`;
+  return mPage(
+    'A workspace shaped around you',
+    `Step ${mSetupStep + 1} of 4 · ${steps[mSetupStep]}. You can change these choices later.`,
+    `<div class="morrow-hero"><span class="morrow-brand">${window.MorrowBrand.name} · ${window.MorrowBrand.attribution}</span><div class="setup-stepper" role="group" aria-label="Setup progress">${steps.map((label, i) => `<span class="setup-step ${i <= mSetupStep ? 'complete' : ''}" aria-hidden="true"></span>`).join('')}</div><h2>${['Start with your week', 'Choose a useful direction', 'Keep your reason close', 'Set a comfortable feel'][mSetupStep]}</h2><p>${['Study, work, caregiving, or a little of everything.', 'We will use this to make your starting point feel relevant.', 'A kind reminder of why this matters, only if you want one.', 'Pick a visual theme and the sound you want for focus.'][mSetupStep]}</p></div><div class="card priority morrow-fields setup-card">${fields}<div class="setup-actions">${mSetupStep > 0 ? '<button class="toggle" onclick="mSetupBack()">Back</button>' : '<button class="toggle" onclick="mSkipSetup()">Set up later</button>'}<button class="primary-wide" onclick="${mSetupStep === 3 ? 'mCompleteSetup()' : 'mSetupNext()'}">${mSetupStep === 3 ? 'Start with one small step' : 'Continue'}</button></div><p class="morrow-footnote">Morrow offers planning and learning tools, not diagnosis or treatment. Your answers stay on this device.</p></div>`,
+  );
+}
+function mSetupNext() {
+  if (mSetupStep === 0) {
+    mProfile = {
+      ...mProfile,
+      name: document.getElementById('mSetupName')?.value.trim() || '',
+      role: document.getElementById('mSetupRole')?.value || 'A bit of everything',
+    };
+  } else if (mSetupStep === 1) {
+    mProfile = { ...mProfile, goal: document.getElementById('mSetupGoal')?.value || 'Start tasks more easily' };
+  } else if (mSetupStep === 2) {
+    mProfile = { ...mProfile, motivation: document.getElementById('mSetupMotivation')?.value.trim() || '' };
+  }
+  mSetupStep = Math.min(3, mSetupStep + 1);
+  mWrite();
+  render();
+}
+function mSetupBack() {
+  mSetupStep = Math.max(0, mSetupStep - 1);
+  mWrite();
+  render();
+}
+function mCompleteSetup() {
+  mProfile = { ...mProfile, theme: document.getElementById('mSetupTheme')?.value || prefs.theme, setup: true };
+  prefs.theme = mProfile.theme;
+  if (mProfile.theme === 'low') prefs.quiet = true;
+  const selectedSound = document.getElementById('mSetupSound')?.value;
+  if (selectedSound) soundKind = selectedSound;
+  if (!mTomorrow.start) mTomorrow.start = '09:00';
+  if (!mTomorrow.end) mTomorrow.end = '17:00';
+  mSetupStep = 0;
+  mWrite();
+  persist();
+  page = 'Home';
+  render();
+  document.querySelector('.content')?.scrollTo(0, 0);
+  toast('Your workspace is ready. Change it any time.');
+}
+function mSkipSetup() {
+  mProfile = {
+    ...mProfile,
+    role: mProfile.role || 'A bit of everything',
+    goal: mProfile.goal || 'Start tasks more easily',
+    setup: true,
+  };
+  mSetupStep = 0;
+  mWrite();
+  page = 'Home';
+  render();
+  document.querySelector('.content')?.scrollTo(0, 0);
+}
+function mDecorateScreenMarkup(markup) {
+  if (page === 'Home') {
+    const goal = mEsc(mFriendlyGoal().toLowerCase());
+    markup = markup.replace(
+      'A fresh start, at your pace',
+      `${window.MorrowBrand.name.toUpperCase()} · ${window.MorrowBrand.attribution.toUpperCase()}${mProfile.name ? ' · ' + mEsc(mProfile.name.toUpperCase()) : ''}`,
+    );
+    markup = markup.replace(
+      'Let’s Build<br><span class="lime">Momentum</span> Today',
+      'Let’s build<br><span class="lime">your kind</span> of momentum',
+    );
+    markup = markup.replace(
+      'Need a first step? Let’s make it smaller and easier to begin.',
+      `A calmer way toward ${goal}. Let’s choose one first step.`,
+    );
+    const quick = `<div class="morrow-quote morrow-animated"><div class="eyetag">A NOTE FOR THIS MOMENT</div><p>${mEsc(mPersonalQuote())}</p></div><div class="morrow-pillrow"><button class="toggle" onclick="go('Focus')">Start focus</button><button class="toggle" onclick="go('Tomorrow')">Plan tomorrow</button><button class="toggle" onclick="go('Course')">30-day path</button><button class="toggle" onclick="go('Circle')">Share progress</button></div>`;
+    markup = markup.replace('<div class="card progress">', quick + '<div class="card progress">');
+  }
+  if (page === 'More')
+    markup += `<div class="morrow-kicker">Build your Morrow workspace</div><div class="morrow-grid">${mActionCard('▶', 'Focus', 'Choose a method and a voice.', 'Focus')}${mActionCard('✧', '30-day course', 'Learn one practical tool at a time.', 'Course')}${mActionCard('◷', 'Workday map', 'Make the day less blank.', 'Workday')}${mActionCard('☾', 'Sleep rhythm', 'Set your own wind-down and wake reminders.', 'Sleep')}${mActionCard('◎', 'Accountability circle', 'Share only what you choose.', 'Circle')}${mActionCard('♥', 'Care & safety', 'Your trusted contact and local support.', 'Care')}${mActionCard('♧', 'Profile & goals', 'Tune Morrow to your life.', 'Profile')}${mActionCard('◉', 'Membership', 'Compare Free and Plus previews.', 'Membership')}</div><div class="morrow-banner"><strong>Make the app feel right</strong><p>Choose a rain, dusk, or night atmosphere in your settings. Rain is a visual mood, not live weather detection.</p></div>`;
+  if (page === 'Settings')
+    markup += `<div class="morrow-kicker">Morrow workspace</div><button class="card med-row" style="width:100%;text-align:left;color:inherit;cursor:pointer" onclick="go('Profile')"><div><div class="taskname">Personal details and goals</div><div class="meta">${mEsc(mRoleLabel())} · ${mEsc(mFriendlyGoal())}</div></div><span class="lime">↗</span></button><div class="card priority"><div class="taskname">Choose a visual atmosphere</div><div class="meta">A personal theme. It does not check your local weather.</div><div class="morrow-pillrow">${[
+      ['clear', 'Clear'],
+      ['rain', 'Rain room'],
+      ['dusk', 'Dusk'],
+      ['night', 'Night'],
+    ]
+      .map(
+        (x) =>
+          `<button class="toggle ${mWeather === x[0] ? 'active' : ''}" onclick="mSetWeather('${x[0]}')">${x[1]}</button>`,
+      )
+      .join(
+        '',
+      )}</div></div><div class="morrow-banner"><strong>Focus lock and Do Not Disturb</strong><p>Focus lock can hide Morrow’s navigation while a timer runs. A browser app cannot turn on your phone’s system Do Not Disturb or block other apps; set those in your device controls.</p><button class="toggle" onclick="go('Focus')">Open Focus Lock</button></div><button class="toggle" style="width:100%" onclick="go('Membership')">Free and Plus options</button>`;
+  if (page === 'Medication' && mIsPrivateDataLocked())
+    markup = `${header('Medication reminders', 'Your prescribed reminder labels are protected on this device.')}<div class="morrow-plan"><p>Unlock private details in Settings to view or update reminders.</p><button class="toggle" onclick="go('Settings')">Unlock private details</button></div>`;
+  if (page === 'Settings') {
+    const enabled = window.MorrowStorage.isPrivateVaultEnabled(),
+      unlocked = window.MorrowStorage.isPrivateVaultUnlocked();
+    if (!enabled)
+      markup += `<div class="morrow-plan morrow-fields"><div class="eyetag">OPTIONAL · ON THIS DEVICE</div><h3>Protect private details</h3><p>Encrypt medication labels, care contacts, and your accountability contact with a passcode. Your data remains on this device. Morrow cannot recover a forgotten passcode. Turning this on replaces the temporary migration safety copy with the encrypted current data.</p><label for="mVaultPassword">Passcode · at least 8 characters</label><input class="morrow-field" id="mVaultPassword" type="password" autocomplete="new-password" minlength="8"><label for="mVaultConfirm">Confirm passcode</label><input class="morrow-field" id="mVaultConfirm" type="password" autocomplete="new-password" minlength="8"><button class="primary-wide" onclick="mEnablePrivateProtection()">Turn on private protection</button></div>`;
+    else if (!unlocked)
+      markup += `<div class="morrow-plan morrow-fields"><div class="eyetag">PRIVATE DETAILS ARE LOCKED</div><h3>Unlock on this device</h3><p>Your medication labels and care and accountability contacts are encrypted. Enter your passcode to use them.</p><label for="mVaultPassword">Passcode</label><input class="morrow-field" id="mVaultPassword" type="password" autocomplete="current-password"><button class="primary-wide" onclick="mUnlockPrivateProtection()">Unlock private details</button></div>`;
+    else
+      markup += `<div class="morrow-plan morrow-fields"><div class="eyetag">PRIVATE DETAILS PROTECTED</div><h3>Your passcode is active</h3><p>Medication labels, care contacts, and your accountability contact are encrypted in local storage. Exports include the encrypted bundle. Lock it before you leave this shared device.</p><button class="toggle" onclick="mLockPrivateProtection()">Lock private details now</button><details><summary class="small">Turn off encryption</summary><label for="mVaultPassword">Enter your current passcode</label><input class="morrow-field" id="mVaultPassword" type="password" autocomplete="current-password"><button class="toggle" onclick="mDisablePrivateProtection()">Turn off private protection</button></details></div>`;
+  }
+  if (page === 'Connections')
+    markup += `<div class="morrow-kicker">Health and work connections</div><div class="morrow-plan"><h3>Sleep data, with your permission</h3><p>Apple Health and Android Health Connect require native app capabilities and a separate, explicit permission for sleep data. This browser preview has no access to either health store.</p><div class="morrow-grid"><a class="toggle" href="https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data" target="_blank" rel="noopener">HealthKit details</a><a class="toggle" href="https://developer.android.com/health-and-fitness/health-connect/features/sleep-sessions" target="_blank" rel="noopener">Health Connect details</a></div><button class="toggle" onclick="go('Sleep')">Set a local sleep rhythm</button></div><div class="morrow-plan"><h3>ChatGPT planning handoff</h3><p>Use a private, user-initiated copy-and-paste handoff from the planner. There is no API key in the browser and no background data sharing.</p><button class="toggle" onclick="go('AI Assistant')">Open the planner</button></div>`;
+  if (page === 'Videos') {
+    markup = markup.replace('ZARVORA ORIGINAL ·', 'MORROW MINI-REEL ·');
+    markup = markup.replace('PICK YOUR NEXT MINI-REEL', 'ADHD MINI-REELS · FILTER BY WHAT YOU NEED');
+    const topics = ['All', 'Start', 'Study', 'Work', 'Time', 'Reset', 'Sleep', 'Strengths'];
+    const filters = `<div class="morrow-pillrow" role="group" aria-label="Filter ADHD mini-reels by topic">${topics.map((x) => `<button class="toggle morrow-topic ${mReelTopic === x ? 'active' : ''}" aria-pressed="${mReelTopic === x}" onclick="mSetReelTopic('${x}')">${x === 'All' ? 'All reels' : x}</button>`).join('')}</div>`;
+    markup = markup.replace('<div class="lesson-list">', filters + '<div class="lesson-list">');
+  }
+  if (page === 'Watch') markup = markup.replace('ZARVORA · RIGHT NOW', 'MORROW · RIGHT NOW');
+  return markup;
+}
+window.MorrowRender.decorateScreen = mDecorateScreenMarkup;
+const mBaseRender = render;
+function mRenderSetupScreen(content) {
+  const existingHeader = content.querySelector('.pagehead');
+  const existingTitle = existingHeader?.querySelector('h1');
+  const existingSubtitle = existingHeader?.querySelector('.sub');
+  if (!existingTitle || !existingSubtitle) {
+    content.innerHTML = mSetupHTML();
+    return;
+  }
+
+  const stage = document.createElement('div');
+  window.MorrowRender.renderHtml(stage, mSetupHTML());
+  const nextPage = stage.firstElementChild;
+  const nextHeader = nextPage?.querySelector('.pagehead');
+  const nextTitle = nextHeader?.querySelector('h1');
+  const nextSubtitle = nextHeader?.querySelector('.sub');
+  if (!nextPage || !nextTitle || !nextSubtitle) {
+    content.innerHTML = mSetupHTML();
+    return;
+  }
+
+  existingTitle.textContent = nextTitle.textContent;
+  existingSubtitle.textContent = nextSubtitle.textContent;
+  nextTitle.replaceWith(existingTitle);
+  nextSubtitle.replaceWith(existingSubtitle);
+  content.replaceChildren(nextPage);
+}
+render = function () {
+  if (!mProfile.setup && page !== 'Setup') page = 'Setup';
+  document.body.dataset.weather = mWeather;
+  document.body.classList.toggle('morrow-setup', page === 'Setup');
+  document.body.classList.toggle('morrow-lock', mFocusLocked && page === 'Focus');
+  const custom = [
+    'Setup',
+    'Profile',
+    'Course',
+    'Tomorrow',
+    'Workday',
+    'Sleep',
+    'Circle',
+    'Care',
+    'Membership',
+    'Focus',
+    'AI Assistant',
+  ];
+  if (custom.includes(page)) {
+    document.body.classList.toggle('simple', !!prefs.simple);
+    document.body.classList.toggle('quiet', !!prefs.quiet);
+    document.body.classList.toggle('large-text', !!prefs.large);
+    renderNav();
+    const c = document.getElementById('content');
+    if (page === 'Setup') mRenderSetupScreen(c);
+    else if (page === 'Profile') c.innerHTML = mProfileHTML();
+    else if (page === 'Course') c.innerHTML = mCourseHTML();
+    else if (page === 'Tomorrow') c.innerHTML = mTomorrowHTML();
+    else if (page === 'Workday') c.innerHTML = mWorkdayHTML();
+    else if (page === 'Sleep') c.innerHTML = mSleepHTML();
+    else if (page === 'Circle') c.innerHTML = mCircleHTML();
+    else if (page === 'Care') c.innerHTML = mCareHTML();
+    else if (page === 'Membership') c.innerHTML = mMembershipHTML();
+    else if (page === 'Focus') c.innerHTML = mFocusHTML();
+    else if (page === 'AI Assistant') c.innerHTML = mAIHTML();
+  } else {
+    mBaseRender();
+  }
+  if (page === 'Setup') document.getElementById('nav').innerHTML = '';
+  if (mFocusLocked && page === 'Focus')
+    document.getElementById('nav').innerHTML =
+      `<div class="morrow-lockbar"><span class="small">FOCUS LOCK · APP ONLY</span><button class="toggle" onclick="mToggleFocusLock()">Unlock Morrow</button></div>`;
+};
+const mBaseGo = go;
+go = function (p) {
+  if (p !== 'Focus') mFocusLocked = false;
+  mBaseGo(p);
+};
+function mProfileHTML() {
+  return mPage(
+    'Your profile',
+    'Your setup can change whenever your week changes.',
+    `<div class="card priority morrow-fields"><label for="mProfileName">Name</label><input class="morrow-field" id="mProfileName" value="${mEsc(mProfile.name || '')}" maxlength="32"><label for="mProfileRole">Your main track</label><select id="mProfileRole" class="morrow-field">${['Work', 'University / college', 'USMLE / professional exams', 'Caregiving / home', 'A bit of everything'].map((x) => `<option ${mProfile.role === x ? 'selected' : ''}>${x}</option>`).join('')}</select><label for="mProfileGoal">Main goal</label><select id="mProfileGoal" class="morrow-field">${['Start tasks more easily', 'Study with a steadier rhythm', 'Plan a predictable workday', 'Build routines that fit', 'Sleep and morning rhythm', 'Make room for life outside work'].map((x) => `<option ${mProfile.goal === x ? 'selected' : ''}>${x}</option>`).join('')}</select><label for="mProfileMotivation">Your reason, in your own words</label><input class="morrow-field" id="mProfileMotivation" maxlength="120" value="${mEsc(mProfile.motivation || '')}" placeholder="Optional · this shapes your encouragement"><button class="primary-wide" style="width:100%;margin-top:10px" onclick="mSaveProfile()">Save my profile</button><p class="morrow-footnote">Only this browser uses these details in this preview. Do not put private health information in the motivation field.</p></div>`,
+  );
+}
+function mSaveProfile() {
+  mProfile = {
+    ...mProfile,
+    name: document.getElementById('mProfileName').value.trim(),
+    role: document.getElementById('mProfileRole').value,
+    goal: document.getElementById('mProfileGoal').value,
+    motivation: document.getElementById('mProfileMotivation').value.trim(),
+    setup: true,
+  };
+  mWrite();
+  toast('Your Morrow setup is updated');
+  go('Home');
+}
+function mCourseHTML() {
+  const day = mCourseSelected || mNextCourseDay(),
+    lesson = mCourse[day - 1],
+    week = Math.ceil(day / 5),
+    progress = Math.round((mCourseDone.size / 30) * 100),
+    path =
+      mProfile.role === 'USMLE / professional exams'
+        ? 'Exam preparation'
+        : mProfile.role === 'Work'
+          ? 'Workday skills'
+          : mProfile.role;
+  return mPage(
+    '30 days, one small tool at a time',
+    `A flexible learning path for ${mEsc(path)}. No streaks, grades, or promise of treatment.`,
+    `<div class="morrow-course"><span class="eyetag">MORROW LEARNING PATH · WEEK ${week} OF 6</span><h2>Day ${day}: ${mEsc(lesson.title)}</h2><p>${mEsc(lesson.action)}</p><div class="morrow-progress" data-progress="${progress}"><i></i></div><div class="row"><span class="small">${mCourseDone.size} of 30 experiments explored</span><span class="small">${progress}%</span></div><button class="primary-wide" style="width:100%;margin-top:12px" onclick="mCompleteCourseDay(${day})">${mCourseDone.has(day) ? '✓ Completed · choose next' : 'Try this today'}</button><button class="toggle" style="width:100%;margin-top:8px" onclick="mSetCourseDay(${Math.max(1, day - 1)})">← Previous lesson</button></div><div class="morrow-kicker">30 flexible lessons</div><div class="morrow-days">${mCourse.map((x, i) => `<button aria-label="Day ${x.day}: ${mEsc(x.title)}" class="morrow-daydot ${x.day === day ? 'active' : ''} ${mCourseDone.has(x.day) ? 'done' : ''}" onclick="mSetCourseDay(${x.day})">${x.day}</button>`).join('')}</div><div class="morrow-banner"><strong>How to use this course</strong><p>Try one idea, change it, or skip it. Practical supports such as routines, small steps, sound choices, and written reminders appear in NHS ADHD guidance; individual fit varies. Morrow is educational, not clinical care.</p></div><a class="small" href="https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/" target="_blank" rel="noopener">Read practical ADHD strategies from the NHS ↗</a>`,
+  );
+}
+function mSetCourseDay(day) {
+  mCourseSelected = Math.max(1, Math.min(30, day));
+  mWrite();
+  render();
+}
+function mCompleteCourseDay(day) {
+  if (mCourseDone.has(day)) {
+    mCourseSelected = mNextCourseDay();
+    if (mCourseSelected === day && mCourseDone.size >= 30)
+      toast('All 30 experiments explored. Keep the tools that fit.');
+  } else {
+    mCourseDone.add(day);
+    mCourseSelected = mCourseDone.size >= 30 ? 30 : mNextCourseDay();
+    mWrite();
+    toast('Saved. Keep what fits and leave the rest.');
+  }
+  mWrite();
+  render();
+}
+function mTomorrowHTML() {
+  const tasks = mTomorrow.items || ['', '', ''];
+  const day = new Date();
+  day.setDate(day.getDate() + 1);
+  const label = day.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  return mPage(
+    'Make tomorrow less blank',
+    `${label} · A draft is a guide, not a promise.`,
+    `<div class="morrow-plan"><div class="eyetag">A LIGHT PLAN FOR ${mEsc(label.toUpperCase())}</div><h3>Set a start and a soft finish</h3><div class="morrow-inline"><div><label class="small" for="mTomorrowStart">Start around</label><input id="mTomorrowStart" class="morrow-field" type="time" value="${mEsc(mTomorrow.start || '09:00')}"></div><div><label class="small" for="mTomorrowEnd">Finish around</label><input id="mTomorrowEnd" class="morrow-field" type="time" value="${mEsc(mTomorrow.end || '17:00')}"></div></div><p>Pick up to three anchors and leave a buffer for interruptions and life.</p>${[0, 1, 2].map((i) => `<label class="small" for="mTomorrowItem${i}">Priority ${i + 1}${i === 0 ? ' · first visible step' : ''}</label><input id="mTomorrowItem${i}" class="morrow-field" maxlength="90" value="${mEsc(tasks[i] || '')}" placeholder="${i === 0 ? 'One useful thing to begin with' : 'Optional priority'}">`).join('')}<button class="primary-wide" style="width:100%;margin-top:9px" onclick="mSaveTomorrow()">Save tomorrow’s outline</button><button class="toggle" style="width:100%;margin-top:8px" onclick="openModal()">＋ Catch a separate thought</button></div>${
+      mTomorrow.items?.some(Boolean)
+        ? `<div class="morrow-kicker">Your saved outline</div>${mTomorrow.items
+            .filter(Boolean)
+            .map(
+              (x, i) =>
+                `<div class="morrow-slot"><time>${mEsc(mTimeLabelAt(i))} · ${i === 0 ? 'start here' : i === 1 ? 'next if it fits' : 'optional'}</time><b>${mEsc(x)}</b><span>Planned anchor · move or skip when the day changes.</span></div>`,
+            )
+            .join('')}`
+        : ''
+    }<div class="morrow-banner"><strong>Designed for fewer surprises</strong><p>Morrow gives you a preview, not a rigid schedule. Add buffer time and revise it when meetings, energy, or priorities change.</p></div>`,
+  );
+}
+function mTimeLabelAt(i) {
+  const start = (mTomorrow.start || '09:00').split(':').map(Number),
+    end = (mTomorrow.end || '17:00').split(':').map(Number);
+  let a = start[0] * 60 + start[1],
+    b = end[0] * 60 + end[1];
+  if (b <= a) b += 24 * 60;
+  let minutes = (a + Math.round((b - a) / 3) * i) % (24 * 60);
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+function mSaveTomorrow() {
+  const next = mTomorrow.items || ['', '', ''];
+  for (let i = 0; i < 3; i++) next[i] = document.getElementById(`mTomorrowItem${i}`).value.trim();
+  mTomorrow = {
+    ...mTomorrow,
+    start: document.getElementById('mTomorrowStart').value || '09:00',
+    end: document.getElementById('mTomorrowEnd').value || '17:00',
+    items: next,
+  };
+  const due = mTomorrowDate();
+  mTomorrow.taskIds = mTomorrow.taskIds || [];
+  for (let i = 0; i < next.length; i++) {
+    if (!next[i]) continue;
+    const id = mTomorrow.taskIds[i];
+    const existing = id && tasks.find((t) => t.id === id);
+    if (existing) {
+      existing.name = next[i];
+      existing.meta = `Tomorrow · ${mTimeLabelAt(i)} · planned anchor`;
+      existing.due = due;
+    } else {
+      const taskId = typeof rid === 'function' ? rid() : `m${Math.random().toString(36).slice(2)}`;
+      tasks.unshift({
+        id: taskId,
+        name: next[i],
+        meta: `Tomorrow · ${mTimeLabelAt(i)} · planned anchor`,
+        due,
+        tag: 'Plan',
+      });
+      mTomorrow.taskIds[i] = taskId;
+    }
+  }
+  persist();
+  toast('Tomorrow’s outline is saved. You can change it any time.');
+  render();
+}
+function mWorkdayHTML() {
+  const today = mDateISO(),
+    list = tasks.filter((t) => !done.has(t.id) && (!t.due || t.due === today)).slice(0, 3),
+    items = list.length
+      ? list
+          .map(
+            (t, i) =>
+              `<div class="morrow-slot"><time>${i === 0 ? 'FIRST ANCHOR' : i === 1 ? 'NEXT IF IT FITS' : 'OPTIONAL'}</time><b>${mEsc(t.name)}</b><span>${mEsc(t.meta || 'Open step · schedule it when ready')}</span></div>`,
+          )
+          .join('')
+      : `<div class="morrow-banner"><strong>No urgent queue</strong><p>Use this space to choose one thing, or take a break. You do not need to add work to make the day count.</p></div>`;
+  const focusMinutes = sessions
+    .filter((x) => mDateISO(new Date(x.date)) === today)
+    .reduce((a, x) => a + (Number(x.minutes) || 0), 0);
+  return mPage(
+    'Today, with a little shape',
+    'Your preview is based on tasks you saved here. Meetings and calendar changes are not synced.',
+    `<div class="morrow-hero"><span class="eyetag">TODAY’S MAP</span><h1>${list.length ? `${list.length} open anchors` : 'Room to choose'}</h1><p>${mEsc(mProfile.role || 'Your day')} · ${focusMinutes} focus minutes logged today.</p></div><div class="morrow-kicker">Next useful steps</div><div class="morrow-timeline">${items}</div><div class="morrow-grid">${mActionCard('＋', 'Catch a thought', 'Capture it without sorting now.', 'Quick Capture')}${mActionCard('◷', 'Start one block', 'Choose a focus method and voice.', 'Focus')}${mActionCard('▤', 'Plan tomorrow', 'Make a gentle outline for the next day.', 'Tomorrow')}${mActionCard('⇧', 'Share progress', 'A private, manual update.', 'Circle')}</div><div class="morrow-banner"><strong>What we can’t predict yet</strong><p>Without calendar access, Morrow cannot see meetings or outside changes. Import a calendar file or add the three most important anchors manually to make this view useful.</p><button class="toggle" onclick="go('Connections')">Calendar and health connections ↗</button></div>`,
+  );
+}
+function mSleepHTML() {
+  const bed = mSleep.bed || '22:30',
+    wake = mSleep.wake || '07:00',
+    mins = Number(mSleep.windDown || 30);
+  return mPage(
+    'Sleep rhythm',
+    'Choose reminders that fit you. Morrow does not measure sleep in this browser.',
+    `<div class="morrow-plan"><div class="eyetag">YOUR WIND-DOWN AND WAKE CUES</div><h3>A gentle schedule, chosen by you</h3><div class="morrow-inline"><div><label class="small" for="mBedTime">Wind-down cue</label><input id="mBedTime" type="time" class="morrow-field" value="${mEsc(bed)}"></div><div><label class="small" for="mWakeTime">Wake reminder</label><input id="mWakeTime" type="time" class="morrow-field" value="${mEsc(wake)}"></div></div><label class="small" for="mWindDown">Minutes before bedtime</label><select id="mWindDown" class="morrow-field">${[0, 15, 30, 45, 60].map((x) => `<option value="${x}" ${x === mins ? 'selected' : ''}>${x === 0 ? 'At bedtime' : `${x} minutes before`}</option>`).join('')}</select><button class="primary-wide" style="width:100%" onclick="mSaveSleep()">Save my sleep cues</button><button class="toggle" style="width:100%;margin-top:8px" onclick="mEnableNotifications('sleep')">${mSleep.alerts ? '✓ Reminders enabled' : 'Allow browser reminders'}</button><p class="morrow-footnote">Browser reminders appear only while this app is open and visible; they are not reliable alarms and cannot wake a sleeping or closed device. Use your phone or watch alarm for waking.</p></div><div class="morrow-plan"><h3>Sleep tracking connections</h3><p>Real Apple Health or Android Health Connect sleep data needs a native app, platform permissions, and a separate privacy review. No sleep data is read or uploaded in this preview.</p><button class="toggle" onclick="go('Connections')">See connection requirements ↗</button></div><div class="morrow-banner"><strong>Flexible, not medical advice</strong><p>Sleep routines are personal. Follow your care team’s advice and change these cues when they stop helping.</p></div>`,
+  );
+}
+function mSaveSleep() {
+  mSleep = {
+    ...mSleep,
+    bed: document.getElementById('mBedTime').value || '22:30',
+    wake: document.getElementById('mWakeTime').value || '07:00',
+    windDown: Number(document.getElementById('mWindDown').value),
+  };
+  mWrite();
+  toast('Your chosen sleep cues are saved');
+  render();
+}
+function mEnableNotifications(scope) {
+  if (!('Notification' in window)) {
+    toast('Notifications are unavailable in this browser');
+    return;
+  }
+  Notification.requestPermission().then((p) => {
+    if (p === 'granted') {
+      if (scope === 'sleep') mSleep.alerts = true;
+      else if (scope === 'circle') mCircle.nudges = true;
+      else {
+        mSleep.alerts = true;
+        mCircle.nudges = true;
+      }
+      mWrite();
+      toast('The reminder you chose is enabled while Morrow is open');
+    } else toast('Notifications were not enabled');
+    render();
+  });
+}
+function mIsPrivateDataLocked() {
+  return window.MorrowStorage.isPrivateVaultEnabled() && !window.MorrowStorage.isPrivateVaultUnlocked();
+}
+async function mEnablePrivateProtection() {
+  const pass = document.getElementById('mVaultPassword')?.value || '',
+    confirmPass = document.getElementById('mVaultConfirm')?.value || '';
+  if (pass !== confirmPass) {
+    toast('The passcodes do not match');
+    return;
+  }
+  try {
+    await window.MorrowStorage.enablePrivateVault(pass, mRootRead());
+    toast('Private details are encrypted on this device');
+    render();
+  } catch (error) {
+    toast(error.message || 'Private protection could not be enabled');
+  }
+}
+async function mUnlockPrivateProtection() {
+  const pass = document.getElementById('mVaultPassword')?.value || '';
+  try {
+    const data = await window.MorrowStorage.unlockPrivateVault(pass);
+    meds = data.meds || [];
+    mCare = { ...(data.care || {}) };
+    mCircle = { ...(data.circle || {}) };
+    toast('Your private details are unlocked');
+    render();
+  } catch (error) {
+    toast(error.message || 'That passcode did not work');
+  }
+}
+async function mLockPrivateProtection() {
+  await window.MorrowStorage.lockPrivateVault();
+  meds = [];
+  mCare = {};
+  mCircle = {};
+  toast('Private details locked');
+  render();
+}
+async function mDisablePrivateProtection() {
+  const pass = document.getElementById('mVaultPassword')?.value || '';
+  if (!confirm('Turn off encryption and store these private details as regular local app data?')) return;
+  try {
+    await window.MorrowStorage.disablePrivateVault(pass);
+    const data = window.MorrowStorage.readLegacyRoot();
+    meds = data.meds || [];
+    mCare = { ...(data.morrow?.care || {}) };
+    mCircle = { ...(data.morrow?.circle || {}) };
+    persist();
+    mWrite();
+    toast('Private protection turned off');
+    render();
+  } catch (error) {
+    toast(error.message || 'Private protection could not be turned off');
+  }
+}
+function mCircleHTML() {
+  if (mIsPrivateDataLocked())
+    return mPage(
+      'Accountability circle',
+      'Your chosen contact stays private on this device.',
+      `<div class="morrow-plan"><p>Unlock private details in Settings to view or edit your accountability contact.</p><button class="toggle" onclick="go('Settings')">Unlock private details</button></div>`,
+    );
+  const name = mCircle.name || '',
+    phone = mCircle.phone || '',
+    email = mCircle.email || '',
+    relation = mCircle.relation || 'Partner';
+  const today = mDateISO(),
+    mins = sessions
+      .filter((x) => mDateISO(new Date(x.date)) === today)
+      .reduce((a, x) => a + (Number(x.minutes) || 0), 0);
+  return mPage(
+    'Your accountability circle',
+    'A supportive person you choose. Sharing is always manual in this preview.',
+    `<div class="morrow-plan morrow-fields"><div class="eyetag">ONE PERSON, ON YOUR TERMS</div><label for="mCircleRelation">They are my…</label><select class="morrow-field" id="mCircleRelation">${['Partner', 'Parent or family', 'Friend', 'Coach', 'Study partner', 'Other'].map((x) => `<option ${relation === x ? 'selected' : ''}>${x}</option>`).join('')}</select><label for="mCircleName">Name <span class="small">(optional)</span></label><input class="morrow-field" id="mCircleName" maxlength="48" value="${mEsc(name)}" placeholder="What should we call them?"><label for="mCirclePhone">Phone for text sharing <span class="small">(optional)</span></label><input class="morrow-field" id="mCirclePhone" type="tel" value="${mEsc(phone)}" placeholder="Use country code if needed"><label for="mCircleEmail">Email <span class="small">(optional)</span></label><input class="morrow-field" id="mCircleEmail" type="email" value="${mEsc(email)}" placeholder="name@example.com"><label for="mShareTime">A reminder for me to share</label><input class="morrow-field" id="mShareTime" type="time" value="${mEsc(mCircle.time || '18:00')}"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="mIncludeTask" type="checkbox" ${mCircle.includeTask ? 'checked' : ''}>Include one next task in the report I choose to send</label><button class="primary-wide" style="width:100%;margin-top:8px" onclick="mSaveCircle()">Save my circle</button></div><div class="morrow-plan"><div class="eyetag">TODAY’S SHARE PREVIEW</div><h3>${mEsc(mCircle.name || 'Your person')} · ${mins} focus minutes</h3><p>${done.size} completed step${done.size === 1 ? '' : 's'} marked · ${tasks.filter((t) => !done.has(t.id)).length} open. Your report leaves task names and medication details out unless you choose the checkbox above.</p><div class="morrow-grid"><button class="primary-wide" onclick="mShareReport('share')">Share now ↗</button><button class="toggle" onclick="mShareReport('copy')">Copy report</button></div>${email ? `<a class="toggle" style="display:block;text-align:center;text-decoration:none" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('A small Morrow progress update')}&body=${encodeURIComponent(mReportText())}">Email ${mEsc(mCircle.name || 'my person')} ↗</a>` : ''}${phone ? `<a class="toggle" style="display:block;text-align:center;margin-top:8px;text-decoration:none" href="sms:${encodeURIComponent(phone)}?body=${encodeURIComponent(mReportText())}">Text ${mEsc(mCircle.name || 'my person')} ↗</a>` : ''}<button class="toggle" style="width:100%;margin-top:10px" onclick="mEnableNotifications('circle')">${mCircle.nudges ? '✓ Daily share reminder enabled' : 'Remind me to share this report'}</button><p class="morrow-footnote">The reminder nudges you; it does not message your person automatically. Notifications require permission and Morrow to stay open and visible.</p></div><div class="morrow-banner"><strong>Healthy accountability</strong><p>Ask what kind of support feels helpful to you. You can edit or remove this contact at any time; details stay on this device.</p></div>`,
+  );
+}
+function mSaveCircle() {
+  if (mIsPrivateDataLocked()) {
+    toast('Unlock private details in Settings first');
+    return;
+  }
+  mCircle = {
+    ...mCircle,
+    relation: document.getElementById('mCircleRelation').value,
+    name: document.getElementById('mCircleName').value.trim(),
+    phone: document.getElementById('mCirclePhone').value.trim(),
+    email: document.getElementById('mCircleEmail').value.trim(),
+    time: document.getElementById('mShareTime').value || '18:00',
+    includeTask: document.getElementById('mIncludeTask').checked,
+  };
+  mWrite();
+  toast('Your chosen circle is saved here');
+  render();
+}
+function mReportText() {
+  const today = mDateISO(),
+    mins = sessions
+      .filter((x) => mDateISO(new Date(x.date)) === today)
+      .reduce((a, x) => a + (Number(x.minutes) || 0), 0);
+  let s = `A small Morrow check-in: I marked ${done.size} of ${tasks.length} current steps complete and logged ${mins} focus minutes today. I’m taking the day at my pace.`;
+  if (mCircle.includeTask) {
+    const next = tasks.find((t) => !done.has(t.id));
+    if (next) s += ` My next step is: ${next.name}.`;
+  }
+  return s;
+}
+async function mShareReport(mode) {
+  const text = mReportText();
+  if (mode === 'copy' && navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Progress report copied');
+      return;
+    } catch (e) {}
+  }
+  if (mode === 'share' && navigator.share) {
+    try {
+      await navigator.share({ title: 'A Morrow progress check-in', text });
+      return;
+    } catch (e) {}
+  }
+  const ta = document.createElement('textarea');
+  ta.className = 'copy-staging';
+  ta.value = text;
+  document.body.append(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    toast('Progress report copied');
+  } catch (e) {
+    toast('Copy is unavailable here');
+  }
+  ta.remove();
+}
+function mCareHTML() {
+  if (mIsPrivateDataLocked())
+    return mPage(
+      'Care & safety',
+      'Your saved contacts stay private on this device.',
+      `<div class="morrow-plan"><p>Unlock private details in Settings to view or edit saved care contacts.</p><button class="toggle" onclick="go('Settings')">Unlock private details</button></div>`,
+    );
+  return mPage(
+    'Care & safety',
+    'Human support should be easy to reach. This preview is not a crisis service.',
+    `<div class="morrow-safe"><strong>If you may be in immediate danger</strong><p>Call your local emergency number now, go to the nearest emergency department, or ask a trusted person to stay with you. Do not wait for an app response.</p></div><div class="morrow-plan morrow-fields"><div class="eyetag">YOUR OWN TRUSTED CONTACT</div><label for="mEmergencyName">Person you choose</label><input id="mEmergencyName" class="morrow-field" maxlength="48" value="${mEsc(mCare.name || '')}" placeholder="Name"><label for="mEmergencyPhone">Their phone number</label><input id="mEmergencyPhone" class="morrow-field" type="tel" value="${mEsc(mCare.phone || '')}" placeholder="Include country code"><label for="mClinician">My clinician / clinic <span class="small">(optional)</span></label><input id="mClinician" class="morrow-field" maxlength="70" value="${mEsc(mCare.clinician || '')}" placeholder="Name or service"><label for="mClinicianPhone">Clinic phone <span class="small">(optional)</span></label><input id="mClinicianPhone" class="morrow-field" type="tel" value="${mEsc(mCare.clinicianPhone || '')}" placeholder="Phone number"><button class="primary-wide" style="width:100%;margin-top:9px" onclick="mSaveCare()">Save my care contacts</button>${mCare.phone ? `<a class="toggle" style="display:block;text-align:center;margin-top:9px;text-decoration:none" href="tel:${encodeURIComponent(mCare.phone)}">Call ${mEsc(mCare.name || 'my trusted person')} ↗</a>` : ''}${mCare.clinicianPhone ? `<a class="toggle" style="display:block;text-align:center;margin-top:8px;text-decoration:none" href="tel:${encodeURIComponent(mCare.clinicianPhone)}">Call my clinic ↗</a>` : ''}</div><div class="morrow-plan"><h3>Find a licensed professional</h3><p>Search and verify local ADHD or mental health clinicians yourself. Morrow does not have a psychiatrist network, book appointments, or collect consultation fees in this preview.</p><a class="primary-wide" style="display:block;text-align:center;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=ADHD+psychiatrist+near+me" target="_blank" rel="noopener">Search for care near me ↗</a><p class="morrow-footnote">Check the professional’s license, location, fees, privacy terms, and emergency coverage directly before booking.</p></div><div class="morrow-plan"><h3>Find emotional support in your country</h3><p>Choose your location and situation to see services maintained by local helpline organizations.</p><a class="primary-wide" style="display:block;text-align:center;text-decoration:none" href="https://findahelpline.com/" target="_blank" rel="noopener">Open Find A Helpline ↗</a></div><p class="morrow-footnote">Contact details are kept in this browser’s local storage without encryption. Avoid saving sensitive information on a shared device.</p>`,
+  );
+}
+function mSaveCare() {
+  if (mIsPrivateDataLocked()) {
+    toast('Unlock private details in Settings first');
+    return;
+  }
+  mCare = {
+    ...mCare,
+    name: document.getElementById('mEmergencyName').value.trim(),
+    phone: document.getElementById('mEmergencyPhone').value.trim(),
+    clinician: document.getElementById('mClinician').value.trim(),
+    clinicianPhone: document.getElementById('mClinicianPhone').value.trim(),
+  };
+  mWrite();
+  toast('Your care contacts are saved on this device');
+  render();
+}
+function mMembershipHTML() {
+  return mPage(
+    'A sustainable way to support Morrow',
+    'Core support stays useful on the free plan. Paid care visits are always separate.',
+    `<div class="morrow-pillrow"><button class="toggle ${mTierPreview === 'free' ? 'active' : ''}" onclick="mSelectTier('free')">Free preview</button><button class="toggle ${mTierPreview === 'plus' ? 'active' : ''}" onclick="mSelectTier('plus')">Plus preview</button></div><div class="morrow-plan"><div class="eyetag">FREE · EVERYDAY SUPPORT</div><h3>Enough to make a start</h3><p>Quick capture, focus timers, basic soundscapes, the 30-day course, Daily Lift, routines, and safety contacts.</p><span class="small">No payment required in the prototype.</span></div><div class="morrow-plan"><div class="eyetag">MORROW PLUS · PRODUCT CONCEPT</div><h3>More ways to personalize</h3><p>Additional voice packs, study/work tracks, visual atmospheres, richer reports, expanded learning, and future health connections after consent.</p><span class="small">Designed for a low, region-adjusted price. Final price and payment terms are not set.</span><button class="primary-wide" style="width:100%;margin-top:11px" onclick="mSelectTier('plus')">Preview Plus features</button></div><div class="morrow-banner"><strong>Nothing is being sold here</strong><p>This prototype has no checkout, subscription, payment provider, clinician marketplace, or purchase flow. Core safety and focus tools are not locked behind a purchase.</p><button class="toggle" onclick="go('More')">Back to your workspace ↗</button></div>`,
+  );
+}
+function mSelectTier(tier) {
+  mTierPreview = tier;
+  mWrite();
+  toast(tier === 'plus' ? 'Plus feature preview selected · no charge' : 'Free preview selected');
+  render();
+}
+function mVoiceList() {
+  if (!('speechSynthesis' in window)) return [];
+  const playful =
+    /bad news|bahh|bells|boing|bubbles|cellos|good news|grandma|grandpa|organ|trinoids|whisper|wobble|zarvox|jester|superstar/i;
+  const lang = (navigator.language || 'en').split('-')[0];
+  return speechSynthesis
+    .getVoices()
+    .filter((v) => !playful.test(v.name))
+    .sort(
+      (a, b) =>
+        Number(b.lang.toLowerCase().startsWith(lang)) - Number(a.lang.toLowerCase().startsWith(lang)) ||
+        a.name.localeCompare(b.name),
+    );
+}
+function mRecommend() {
+  const recent = sessions
+    .slice(0, 8)
+    .map((x) => Number(x.minutes) || 0)
+    .filter((x) => x > 0);
+  if (recent.length < 2) return 'No pattern yet · choose what feels manageable.';
+  const avg = recent.reduce((a, x) => a + x, 0) / recent.length;
+  let best = Object.keys(mMethods).reduce((a, b) =>
+    Math.abs(mMethods[a].focus - avg) < Math.abs(mMethods[b].focus - avg) ? a : b,
+  );
+  return `Recent sessions average about ${Math.round(avg)} minutes. ${best} is a nearby option; your choice comes first.`;
+}
+function mFocusHTML() {
+  const method = mMethods[mFocusMethod] || mMethods['Gentle · 15 / 3'],
+    voices = mVoiceList();
+  const options = voices.length
+    ? voices
+        .map(
+          (v) =>
+            `<option value="${mEsc(v.voiceURI)}" ${mVoiceURI === v.voiceURI ? 'selected' : ''}>${mEsc(v.name)} · ${mEsc(v.lang)}</option>`,
+        )
+        .join('')
+    : '<option value="">Use the device default</option>';
+  const next = tasks.find((t) => !done.has(t.id));
+  return mPage(
+    'Focus, in your own rhythm',
+    'Choose a method and a voice. You can pause, change course, or leave at any time.',
+    `<div class="morrow-stage"><span class="eyetag">${mFocusLocked ? 'APP FOCUS LOCK IS ON' : mIsBreak ? 'A SMALL RESET' : 'ONE THING AT A TIME'}</span><h2 id="timer">${typeof timeFmt === 'function' ? timeFmt() : '15:00'}</h2><p>${next ? `Next step: ${mEsc(next.name)}` : 'Choose one task or enjoy an open focus block.'}</p><div class="timer-controls" style="margin:16px 0 4px"><button class="control" onclick="resetTimer()">Reset</button><button class="control primary" onclick="toggleTimer()">${running ? `Pause ${mIsBreak ? 'reset' : 'focus'}` : `Start ${mIsBreak ? 'reset' : 'focus'}`}</button></div></div><div class="morrow-plan"><div class="row"><div><div class="eyetag">PICK YOUR FOCUS SHAPE</div><div class="meta">Current: ${mEsc(mFocusMethod)} · break ${method.rest} min</div></div><span class="lime">◷</span></div><p class="small">${mEsc(mRecommend())}</p><select class="morrow-field" id="mTechnique" onchange="mSetFocusMethod(this.value)">${Object.keys(
+      mMethods,
+    )
+      .map((x) => `<option ${x === mFocusMethod ? 'selected' : ''}>${x}</option>`)
+      .join(
+        '',
+      )}</select><button class="toggle" onclick="mStartBreak()">Start a ${method.rest}-minute reset</button><button class="toggle" style="margin-left:6px" onclick="mToggleFocusLock()">${mFocusLocked ? 'Unlock Morrow' : 'Enter app focus lock'}</button></div><div class="morrow-voice"><div class="row"><div><div class="eyetag">FOCUS VOICE</div><div class="meta">Uses voices available on this device; no voice recording is uploaded.</div></div><span class="lime">♫</span></div><select class="morrow-field" id="mVoiceSelect" onchange="mChooseVoice(this.value)"><option value="">Device default voice</option>${options}</select><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${mVoicePrompts ? 'checked' : ''} onchange="mToggleVoicePrompts(this.checked)">Speak a short cue at the start and end</label><button class="toggle" style="margin-top:8px" onclick="mPreviewVoice()">Preview focus voice</button><p class="morrow-footnote">Voice availability and sound vary by browser and operating system. Install additional system voices in device settings where supported.</p></div>${typeof soundControls === 'function' ? soundControls() : ''}<div class="morrow-banner"><strong>Lock-in stays gentle</strong><p>App focus lock hides Morrow navigation only. It cannot block other apps or enable system Do Not Disturb.</p></div>`,
+  );
+}
+function mSetFocusMethod(x) {
+  if (!mMethods[x]) return;
+  mFocusMethod = x;
+  mIsBreak = false;
+  const m = mMethods[x];
+  if (typeof setTimer === 'function') setTimer(m.focus);
+  mWrite();
+}
+function mStartBreak() {
+  const m = mMethods[mFocusMethod] || mMethods['Gentle · 15 / 3'];
+  if (running) {
+    running = false;
+    clearInterval(timerId);
+  }
+  mIsBreak = true;
+  if (typeof setTimer === 'function') setTimer(m.rest);
+  if (!running) toggleTimer();
+}
+function mToggleFocusLock() {
+  mFocusLocked = !mFocusLocked;
+  render();
+}
+function mChooseVoice(uri) {
+  mVoiceURI = uri || '';
+  mWrite();
+  toast('Focus voice saved for this device');
+  render();
+}
+function mToggleVoicePrompts(on) {
+  mVoicePrompts = !!on;
+  mWrite();
+  if (mVoicePrompts) mSpeak('Your focus voice is ready. Choose one next step.');
+  render();
+}
+function mSpeak(text) {
+  if (!('speechSynthesis' in window) || !text) return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  const voice = mVoiceList().find((v) => v.voiceURI === mVoiceURI);
+  if (voice) utterance.voice = voice;
+  utterance.rate = 0.93;
+  utterance.pitch = 1;
+  speechSynthesis.speak(utterance);
+}
+function mPreviewVoice() {
+  mSpeak('One small step is enough to begin. You can pause whenever you need.');
+}
+const mBaseToggleTimer = toggleTimer;
+toggleTimer = function () {
+  const was = running;
+  mBaseToggleTimer();
+  if (!was && running && mVoicePrompts && !mIsBreak) mSpeak('Your focus block has started. Choose one next action.');
+  else if (was && !running && 'speechSynthesis' in window) speechSynthesis.cancel();
+};
+const mBaseTick = tick;
+tick = function () {
+  if (mIsBreak) {
+    if (secs > 0) {
+      secs--;
+      const el = document.querySelector('#timer,#watchTimer');
+      if (el) el.textContent = timeFmt();
+    } else {
+      clearInterval(timerId);
+      running = false;
+      mIsBreak = false;
+      toast('Reset complete. Choose what comes next.');
+      render();
+    }
+    return;
+  }
+  const last = secs <= 1,
+    was = running;
+  mBaseTick();
+  if (last && was && mVoicePrompts) mSpeak('Your focus block is complete. Pause, stretch, or choose what comes next.');
+};
+const mBaseReset = resetTimer;
+resetTimer = function () {
+  mIsBreak = false;
+  running = false;
+  clearInterval(timerId);
+  const m = mMethods[mFocusMethod] || mMethods['Gentle · 15 / 3'];
+  selectedMinutes = m.focus;
+  secs = m.focus * 60;
+  render();
+};
+function mAIHTML() {
+  return mPage(
+    'Morrow planning guide',
+    'A private, simple starter here. Optional ChatGPT handoff is manual and user-controlled.',
+    `<div class="morrow-plan"><div class="eyetag">A GENTLE START</div><h3>What do you want to begin?</h3><p>Describe only the task. The local helper breaks it into three small actions without sending it anywhere.</p><input id="planInput" class="morrow-field" maxlength="180" placeholder="e.g. Review one USMLE topic"><button class="primary-wide" onclick="createPlan()">Make a small-step plan</button><div id="planOutput"></div></div><div class="morrow-plan"><h3>Continue in ChatGPT, if you choose</h3><p>This copies only the task text you typed and opens ChatGPT. Review it before you paste. No health profile, medication, or accountability details are included.</p><button class="toggle" onclick="mOpenChatGPT()">Copy task prompt & open ChatGPT ↗</button><textarea id="mChatPrompt" class="morrow-field" style="height:82px;margin-top:10px" readonly aria-label="Prompt to copy"></textarea><p class="morrow-footnote">The ChatGPT website may require sign-in. Using a consumer ChatGPT Free plan in an app is not the same as an app API; API usage has separate billing. This prototype does not embed an API key.</p></div><div class="morrow-grid">${mActionCard('◷', 'Choose a focus method', 'Pomodoro, short sprint, or deep work.', 'Focus')}${mActionCard('▤', 'Plan tomorrow', 'Leave buffer for the unexpected.', 'Tomorrow')}</div>`,
+  );
+}
+function mOpenChatGPT() {
+  const task = document.getElementById('planInput')?.value.trim() || 'Help me choose one useful next step';
+  const prompt = `Act as a supportive, non-clinical planning partner. I may have ADHD or a busy brain. Do not diagnose or give medical advice. Turn this task into three concrete, gentle next actions; keep each short, include a choice of a 5–15 minute start, and ask at most one clarifying question. Task: ${task}`;
+  const box = document.getElementById('mChatPrompt');
+  if (box) {
+    box.value = prompt;
+    box.focus();
+    box.select();
+  }
+  try {
+    window.open('https://chatgpt.com/', '_blank', 'noopener');
+  } catch (e) {}
+  if (navigator.clipboard?.writeText)
+    navigator.clipboard
+      .writeText(prompt)
+      .then(() => toast('Task prompt copied. Paste it in ChatGPT only if you choose.'))
+      .catch(() => toast('Prompt is ready in the text box to copy'));
+  else toast('Prompt is ready in the text box to copy');
+}
+function mTomorrowRun() {
+  go('Tomorrow');
+}
+const mBaseStartFive = startFive,
+  startFifteenBase = startFifteen;
+startFive = function () {
+  mFocusMethod = 'Quick start · 5 / 2';
+  mIsBreak = false;
+  mWrite();
+  mBaseStartFive();
+};
+startFifteen = function () {
+  mFocusMethod = 'Gentle · 15 / 3';
+  mIsBreak = false;
+  mWrite();
+  startFifteenBase();
+};
+const mBaseRunLesson = runLesson;
+runLesson = function () {
+  const i = reelIndex < 0 ? dailyReelIndex() : reelIndex,
+    l = lessons[i];
+  if (l?.run === 'tomorrow') {
+    mTomorrowRun();
+    return;
+  }
+  mBaseRunLesson();
+};
+const mBaseReadReel = readReel;
+readReel = function () {
+  const i = reelIndex < 0 ? dailyReelIndex() : reelIndex,
+    l = lessons[i];
+  if (!('speechSynthesis' in window)) {
+    mBaseReadReel();
+    return;
+  }
+  mSpeak(`${l.title}. ${l.hook} ${l.scenes.join(' ')}`);
+};
+function mCategoryForLesson(l) {
+  if (l.category) return l.category;
+  const t = l.title.toLowerCase();
+  if (t.includes('five-minute') || t.includes('start')) return 'Start';
+  if (t.includes('time')) return 'Time';
+  if (t.includes('study') || t.includes('recall') || t.includes('usmle') || t.includes('exam')) return 'Study';
+  if (t.includes('sleep') || t.includes('close the day')) return 'Sleep';
+  if (t.includes('work') || t.includes('body double') || t.includes('switch task')) return 'Work';
+  if (t.includes('hyperfocus')) return 'Strengths';
+  return 'Reset';
+}
+function mSetReelTopic(topic) {
+  mReelTopic = topic;
+  render();
+}
+function mSetWeather(weather) {
+  mWeather = weather;
+  mWrite();
+  render();
+}
+function mSaveNudges() {
+  mWrite();
+}
+function mCheckReminders() {
+  if (document.visibilityState !== 'visible' || !('Notification' in window) || Notification.permission !== 'granted')
+    return;
+  const now = new Date(),
+    hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+    today = mDateISO();
+  const cues = [];
+  if (mSleep.alerts) {
+    if (hm === mSleepCueBed() && mReminderSent.sleep !== today)
+      cues.push(['sleep', 'Your chosen wind-down cue', 'A reminder you set in Morrow.']);
+    if (hm === (mSleep.wake || '07:00') && mReminderSent.wake !== today)
+      cues.push(['wake', 'Your chosen wake reminder', 'Use your device alarm for a reliable wake-up.']);
+  }
+  if (mCircle.nudges && hm === (mCircle.time || '18:00') && mReminderSent.share !== today)
+    cues.push(['share', 'Your progress note is ready', 'Share it with your person only if you want to.']);
+  for (const [key, title, body] of cues) {
+    new Notification(title, { body, tag: `morrow-${key}-${today}` });
+    mReminderSent[key] = today;
+    mWrite();
+  }
+}
+function mSleepCueBed() {
+  if (!mSleep.bed) return '22:00';
+  const [h, m] = mSleep.bed.split(':').map(Number);
+  const d = new Date(2000, 0, 1, h, m - Number(mSleep.windDown || 0));
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+setInterval(mCheckReminders, 30000);
+function mCompleteTomorrowTask(id) {
+  if (typeof toggle === 'function') toggle(id);
+}
+function mPatchQueryShortcut() {
+  const screen = new URLSearchParams(location.search).get('screen');
+  if (screen === 'Focus' || screen === 'Quick Capture') page = screen;
+}
+mPatchQueryShortcut();
+
+/* Preserve the complete workspace in user-initiated local backups. */
+const mBaseExport = exportBackup;
+exportBackup = function () {
+  const root = mRootRead();
+  root.version = 2;
+  root.completed = [...done];
+  if (window.MorrowStorage.isPrivateVaultEnabled()) {
+    root.meds = [];
+    root.legacyKeys = {};
+    root.privateVault = window.MorrowStorage.exportPrivateVault();
+    root.morrow = { ...(root.morrow || {}), care: {}, circle: {} };
+  }
+  root.morrow = {
+    ...(root.morrow || {}),
+    profile: mProfile,
+    courseDone: [...mCourseDone],
+    courseSelected: mCourseSelected,
+    focusMethod: mFocusMethod,
+    voiceURI: mVoiceURI,
+    voicePrompts: mVoicePrompts,
+    weather: mWeather,
+    sleep: mSleep,
+    circle: mCircle,
+    care: mCare,
+    tomorrow: mTomorrow,
+    tierPreview: mTierPreview,
+    reminderSent: mReminderSent,
+    setupStep: mSetupStep,
+  };
+  download(JSON.stringify(root, null, 2), 'morrow-backup.json', 'application/json');
+  toast('Workspace backup downloaded to this device');
+};
+const mBaseRestore = restoreBackup;
+restoreBackup = function (input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const d = window.MorrowSecurity.parseBackup(reader.result),
+        privateVault = d.privateVault || null;
+      delete d.privateVault;
+      const count = {
+        tasks: d.tasks.length,
+        projects: Array.isArray(d.projects) ? d.projects.length : 0,
+        meds: Array.isArray(d.meds)
+          ? d.meds.length
+          : Array.isArray(d.medicationReminders)
+            ? d.medicationReminders.length
+            : 0,
+      };
+      if (
+        !confirm(
+          `Replace this browser’s Morrow data with this backup?\n\n${count.tasks} tasks · ${count.projects} projects · ${count.meds} medication reminders\n\nThe full file is validated before it is applied.`,
+        )
+      )
+        return;
+      const validTasks = d.tasks.map((t) => ({
+        id: typeof t.id === 'string' && t.id ? t.id : rid(),
+        name: String(t.name || 'Untitled task'),
+        meta: String(t.meta || ''),
+        tag: String(t.tag || 'Task'),
+        project: String(t.project || ''),
+        due: String(t.due || ''),
+      }));
+      const validIds = new Set(validTasks.map((t) => t.id));
+      tasks = validTasks;
+      done = new Set(
+        (Array.isArray(d.completed) ? d.completed : Array.isArray(d.done) ? d.done : []).filter(
+          (id) => typeof id === 'string' && validIds.has(id),
+        ),
+      );
+      meds = (Array.isArray(d.meds) ? d.meds : Array.isArray(d.medicationReminders) ? d.medicationReminders : [])
+        .filter((m) => m && typeof m === 'object')
+        .map((m) => ({
+          ...m,
+          id: typeof m.id === 'string' && m.id ? m.id : rid(),
+          name: String(m.name || 'Reminder'),
+          time: /^\d{2}:\d{2}$/.test(m.time) ? m.time : '08:00',
+        }));
+      sessions = Array.isArray(d.sessions) ? d.sessions : Array.isArray(d.focusSessions) ? d.focusSessions : [];
+      projects = Array.isArray(d.projects) ? d.projects.filter((x) => typeof x === 'string') : projects;
+      prefs = { ...prefs, ...(d.prefs && typeof d.prefs === 'object' ? d.prefs : {}) };
+      routineDone = new Set(Array.isArray(d.routineDone) ? d.routineDone : []);
+      savedReels = new Set(Array.isArray(d.savedReels) ? d.savedReels : []);
+      watchedReels = new Set(Array.isArray(d.watchedReels) ? d.watchedReels : []);
+      if (typeof d.routineDate === 'string') saved.routineDate = d.routineDate;
+      if (typeof d.soundKind === 'string') soundKind = d.soundKind;
+      if (Number.isFinite(Number(d.soundVolume))) soundVolume = Number(d.soundVolume);
+      if (typeof d.musicMood === 'string') musicMood = d.musicMood;
+      if (d.morrow && typeof d.morrow === 'object') {
+        const x = d.morrow;
+        mProfile = { ...(x.profile || {}) };
+        mCourseDone = new Set(Array.isArray(x.courseDone) ? x.courseDone : []);
+        mCourseSelected = Number(x.courseSelected || 0);
+        mFocusMethod = x.focusMethod || 'Gentle · 15 / 3';
+        mVoiceURI = x.voiceURI || '';
+        mVoicePrompts = !!x.voicePrompts;
+        mWeather = x.weather || 'clear';
+        mSleep = { ...(x.sleep || {}) };
+        mCircle = { ...(x.circle || {}) };
+        mCare = { ...(x.care || {}) };
+        mTomorrow = { ...(x.tomorrow || {}) };
+        mTierPreview = x.tierPreview || 'free';
+        mReminderSent = { ...(x.reminderSent || {}) };
+        mSetupStep = Math.max(0, Math.min(3, Number(x.setupStep) || 0));
+        if (typeof mPlanDraft !== 'undefined') mPlanDraft = x.planDraft || null;
+        if (typeof mCurrentFocusTaskId !== 'undefined') mCurrentFocusTaskId = x.currentFocusTaskId || '';
+      }
+      await window.MorrowStorage.restorePrivateVault(privateVault);
+      window.MorrowStorage.syncLegacyRoot({
+        ...mRootRead(),
+        ...d,
+        tasks,
+        done: [...done],
+        meds,
+        prefs,
+        sessions,
+        projects,
+        routineDone: [...routineDone],
+        savedReels: [...savedReels],
+        watchedReels: [...watchedReels],
+        soundKind,
+        soundVolume,
+        musicMood,
+      });
+      persist();
+      mWrite();
+      render();
+      toast('Morrow backup restored on this device');
+    } catch (e) {
+      toast(e.message || 'That file is not a valid Morrow backup');
+    }
+  };
+  reader.readAsText(file);
+  input.value = '';
+};
+const mBaseChooseSound = chooseSound;
+chooseSound = function (kind) {
+  mBaseChooseSound(kind);
+  if (kind === 'rain') {
+    mWeather = 'rain';
+    mWrite();
+    render();
+  }
+};
+if ('speechSynthesis' in window)
+  speechSynthesis.onvoiceschanged = () => {
+    if (page === 'Focus') render();
+  };
+
+/* Focus start, task planning, and voice controls. */
+let mPlanDraft = mSaved.planDraft || null;
+let mCurrentFocusTaskId = mSaved.currentFocusTaskId || '';
+const mOriginalMWrite = mWrite;
+mWrite = function () {
+  mOriginalMWrite();
+  try {
+    const root = mRootRead();
+    root.morrow = Object.assign({}, root.morrow || {}, {
+      planDraft: mPlanDraft,
+      currentFocusTaskId: mCurrentFocusTaskId,
+      voiceExperienceV2: true,
+    });
+    window.MorrowStorage.syncLegacyRoot(root);
+  } catch (e) {}
+};
+if (!mSaved.voiceExperienceV2) {
+  mVoiceURI = '';
+  mVoicePrompts = false;
+  mSaved.voiceExperienceV2 = true;
+  mWrite();
+}
+
+function mMakeTaskSteps(title, barrier) {
+  return window.MorrowPlanner.planSteps(title, barrier);
+}
+function mPlanMarkup() {
+  if (!mPlanDraft) return '';
+  return (
+    '<div class="morrow-plan-result"><div class="eyetag">YOUR NEXT THREE MOVES · SAVED ON THIS DEVICE</div>' +
+    '<h3>' +
+    mEsc(mPlanDraft.title) +
+    '</h3>' +
+    '<div class="mPlanSteps">' +
+    mPlanDraft.steps
+      .map(function (step, i) {
+        return (
+          '<div class="mPlanStep"><span class="mPlanNumber">' +
+          (i + 1) +
+          '</span><span>' +
+          mEsc(step) +
+          '</span><small>' +
+          (i === 0 ? '5 min' : i === 1 ? '5–10 min' : '5 min') +
+          '</small></div>'
+        );
+      })
+      .join('') +
+    '</div>' +
+    '<button class="primary-wide" onclick="mStartPlanFocus()">▶ Start the first step · 5 min</button>' +
+    '<button class="toggle" style="width:100%;margin-top:8px" onclick="savePlan()">Save all 3 steps to Tasks</button>' +
+    '<button class="mPlanClear" onclick="mClearPlanDraft()">Clear this plan</button>' +
+    '<p class="morrow-footnote">A practical draft, not a perfect schedule. Adjust any step to fit your real day.</p></div>'
+  );
+}
+function mClearPlanDraft() {
+  mPlanDraft = null;
+  mWrite();
+  const input = document.getElementById('planInput');
+  const output = document.getElementById('planOutput');
+  if (input) input.value = '';
+  if (output) output.innerHTML = '';
+  toast('Plan cleared. Start fresh whenever you’re ready.');
+}
+createPlan = function () {
+  const input = document.getElementById('planInput');
+  const title = input ? input.value.trim() : '';
+  const barrierEl = document.getElementById('planBarrier');
+  const output = document.getElementById('planOutput');
+  if (!title) {
+    toast('Write the task you want help starting');
+    if (input) input.focus();
+    return;
+  }
+  mPlanDraft = {
+    title: title.slice(0, 180),
+    barrier: barrierEl ? barrierEl.value : 'Too big',
+    steps: mMakeTaskSteps(title, barrierEl ? barrierEl.value : 'Too big'),
+  };
+  mWrite();
+  if (output) output.innerHTML = mPlanMarkup();
+};
+function mStorePlan() {
+  if (!mPlanDraft || !mPlanDraft.steps || !mPlanDraft.steps.length) {
+    toast('Make a plan first');
+    return [];
+  }
+  const draft = mPlanDraft;
+  const inserted = draft.steps.map(function (name, i) {
+    return { id: rid(), name: name, meta: 'Plan step ' + (i + 1) + ' of 3 · ' + draft.title, tag: 'Plan' };
+  });
+  tasks = inserted.concat(tasks);
+  mCurrentFocusTaskId = inserted[0].id;
+  mPlanDraft = null;
+  persist();
+  mWrite();
+  return inserted;
+}
+savePlan = function () {
+  const inserted = mStorePlan();
+  if (!inserted.length) return;
+  filter = 'My Tasks';
+  go('Tasks');
+  toast('Three clear steps added to the top of your task list');
+};
+function mStartPlanFocus() {
+  const inserted = mStorePlan();
+  if (!inserted.length) return;
+  mSetFocusMethod('Quick start · 5 / 2');
+  go('Focus');
+  toggleTimer();
+  toast('Your first plan step is up. The 5-minute focus session has started.');
+}
+mAIHTML = function () {
+  const barrier = mPlanDraft ? mPlanDraft.barrier : 'Too big';
+  return mPage(
+    'Make the task make sense',
+    'Turn a vague or heavy task into a first move, then build momentum from there.',
+    '<div class="morrow-plan mPlanner">' +
+      '<div class="eyetag">LOCAL TASK PLANNER</div><h3>What are you trying to get done?</h3>' +
+      '<p>Describe one task. Morrow will shape the first three actions around the kind of work and what is making it hard to start.</p>' +
+      '<label class="small" for="planInput">Task to make easier to start</label><input id="planInput" class="morrow-field" maxlength="180" placeholder="e.g. Review renal physiology for my exam" value="' +
+      mEsc(mPlanDraft ? mPlanDraft.title : '') +
+      '" onkeydown="if(event.key===\'Enter\')createPlan()">' +
+      '<label class="mPlannerLabel" for="planBarrier">What is getting in the way?</label>' +
+      '<select id="planBarrier" class="morrow-field">' +
+      ['Too big', 'Not clear', 'Low energy', 'Easily distracted', 'Feels boring']
+        .map(function (x) {
+          return '<option' + (x === barrier ? ' selected' : '') + '>' + x + '</option>';
+        })
+        .join('') +
+      '</select><button class="primary-wide" onclick="createPlan()">Build my next steps ↗</button>' +
+      '<div id="planOutput">' +
+      mPlanMarkup() +
+      '</div></div>' +
+      '<div class="morrow-plan"><h3>Want more help shaping it?</h3><p>Choose the optional ChatGPT handoff to copy this task into a prompt you can review and send yourself.</p>' +
+      '<button class="toggle" onclick="mOpenChatGPT()">Copy task prompt &amp; open ChatGPT ↗</button>' +
+      '<textarea id="mChatPrompt" class="morrow-field" style="height:82px;margin-top:10px" readonly aria-label="Prompt to copy"></textarea>' +
+      '<p class="morrow-footnote">This local planner works without an account or internet connection. The optional handoff opens ChatGPT separately.</p></div>' +
+      '<div class="morrow-grid">' +
+      mActionCard('◷', 'Choose a focus method', 'Pomodoro, short sprint, or deep work.', 'Focus') +
+      mActionCard('▤', 'Plan tomorrow', 'Leave buffer for the unexpected.', 'Tomorrow') +
+      '</div>',
+  );
+};
+mFocusHTML = function () {
+  const method = mMethods[mFocusMethod] || mMethods['Gentle · 15 / 3'];
+  const voices = mVoiceList();
+  const options = voices
+    .map(function (v) {
+      return (
+        '<option value="' +
+        mEsc(v.voiceURI) +
+        '"' +
+        (mVoiceURI === v.voiceURI ? ' selected' : '') +
+        '>' +
+        mEsc(v.name) +
+        ' · ' +
+        mEsc(v.lang) +
+        '</option>'
+      );
+    })
+    .join('');
+  const current =
+    tasks.find(function (t) {
+      return t.id === mCurrentFocusTaskId && !done.has(t.id);
+    }) ||
+    tasks.find(function (t) {
+      return !done.has(t.id);
+    });
+  const themes = [
+    ['clear', 'Clear'],
+    ['rain', 'Rain room'],
+    ['dusk', 'Dusk'],
+    ['night', 'Night'],
+  ];
+  return mPage(
+    'Focus, in your own rhythm',
+    'Your start button brings your chosen sound and visual atmosphere into the session.',
+    '<div class="morrow-stage mFocusStage"><span class="eyetag">' +
+      (mIsBreak ? 'A SMALL RESET' : 'ONE THING AT A TIME') +
+      '</span>' +
+      '<h2 id="timer">' +
+      timeFmt() +
+      '</h2><p>' +
+      (current ? 'Your step: ' + mEsc(current.name) : 'Choose one task or enjoy an open focus block.') +
+      '</p>' +
+      '<div class="mFocusActions"><button class="control" onclick="resetTimer()">Reset</button><button class="control primary" onclick="toggleTimer()">' +
+      (running ? 'Pause focus' : 'Start focus · sound + scene') +
+      '</button></div>' +
+      '<div class="mFocusNow">' +
+      (running
+        ? 'In session · ' +
+          mEsc(soundLabels[soundKind]) +
+          ' · ' +
+          mEsc(
+            themes.find(function (x) {
+              return x[0] === mWeather;
+            })[1],
+          )
+        : 'Ready · ' +
+          mEsc(soundLabels[soundKind]) +
+          ' + ' +
+          mEsc(
+            themes.find(function (x) {
+              return x[0] === mWeather;
+            })[1],
+          )) +
+      '</div></div>' +
+      '<div class="morrow-plan mFocusChoices"><div class="eyetag">SET THE FEEL OF THIS SESSION</div><h3>Your focus sound</h3>' +
+      '<p>These are calm built-in soundscapes. Pick one before you start; it will begin with the timer.</p>' +
+      '<div class="soundrow">' +
+      Object.keys(soundLabels)
+        .map(function (key) {
+          return (
+            '<button class="soundchip ' +
+            (soundKind === key ? 'selected' : '') +
+            '" onclick="chooseSound(\'' +
+            key +
+            '\')">' +
+            mEsc(soundLabels[key]) +
+            '</button>'
+          );
+        })
+        .join('') +
+      '</div><div class="mThemeRow"><span>App atmosphere</span><div>' +
+      themes
+        .map(function (x) {
+          return (
+            '<button class="toggle mThemeChip ' +
+            (mWeather === x[0] ? 'active' : '') +
+            '" onclick="mSetWeather(\'' +
+            x[0] +
+            '\')">' +
+            x[1] +
+            '</button>'
+          );
+        })
+        .join('') +
+      '</div></div>' +
+      '<div class="mFocusChoiceNote">Start focus plays ' +
+      mEsc(soundLabels[soundKind]) +
+      ' and switches to ' +
+      mEsc(
+        themes.find(function (x) {
+          return x[0] === mWeather;
+        })[1],
+      ) +
+      '.</div>' +
+      '<div class="mFocusVolume"><label for="mFocusVolume">Sound level</label><span>' +
+      Math.round(soundVolume * 100) +
+      '%</span></div>' +
+      '<input id="mFocusVolume" class="volume" aria-label="Soundscape volume" type="range" min="0" max="0.55" step="0.01" value="' +
+      soundVolume +
+      '" oninput="setSoundVolume(this.value)">' +
+      '<button class="toggle" style="margin-top:10px" onclick="go(\'Music\')">Connect to a music app ↗</button>' +
+      '</div>' +
+      '<div class="morrow-plan"><div class="eyetag">CHOOSE YOUR RHYTHM</div><div class="meta">Current: ' +
+      mEsc(mFocusMethod) +
+      ' · break ' +
+      method.rest +
+      ' min</div>' +
+      '<p class="small">' +
+      mEsc(mRecommend()) +
+      '</p><label class="small" for="mTechnique">Focus rhythm</label><select class="morrow-field" id="mTechnique" onchange="mSetFocusMethod(this.value)">' +
+      Object.keys(mMethods)
+        .map(function (x) {
+          return '<option' + (x === mFocusMethod ? ' selected' : '') + '>' + mEsc(x) + '</option>';
+        })
+        .join('') +
+      '</select><button class="toggle" onclick="mStartBreak()">Start a ' +
+      method.rest +
+      '-minute reset</button>' +
+      '<button class="toggle" style="margin-left:6px" onclick="mToggleFocusLock()">' +
+      (mFocusLocked ? 'Unlock Morrow' : 'Enter app focus lock') +
+      '</button></div>' +
+      '<div class="morrow-voice"><div class="row"><div><div class="eyetag">VOICE CUES · OFF BY DEFAULT</div>' +
+      '<div class="meta">No spoken prompt will interrupt your session unless you choose a voice and turn cues on.</div></div><span class="lime">◌</span></div>' +
+      '<label class="small" for="mVoiceSelect">Installed focus voice</label><select class="morrow-field" id="mVoiceSelect" onchange="mChooseVoice(this.value)"><option value="">Choose an installed voice</option>' +
+      options +
+      '</select>' +
+      '<label class="small mVoiceToggle"><input type="checkbox" ' +
+      (mVoicePrompts ? 'checked' : '') +
+      ' onchange="mToggleVoicePrompts(this.checked)"> Enable brief start and finish cues</label>' +
+      '<button class="toggle" style="margin-top:8px" onclick="mPreviewVoice()">Preview selected voice</button>' +
+      '<p class="morrow-footnote">Voice quality depends on the voices installed on this device. If none sound good, leave cues off.</p></div>' +
+      '<div class="morrow-banner"><strong>Focus stays in your control</strong><p>Pausing stops the local focus sound. A browser cannot start Spotify or Apple Music inside your account; use the music app connection to choose a track.</p></div>',
+  );
+};
+chooseSound = function (kind) {
+  if (!Object.prototype.hasOwnProperty.call(soundLabels, kind)) return;
+  soundKind = kind;
+  persist();
+  if (soundPlaying) startSound();
+  else render();
+};
+mToggleVoicePrompts = function (on) {
+  if (on && !mVoiceURI) {
+    mVoicePrompts = false;
+    toast('Choose and preview a voice first. Your focus can stay silent.');
+  } else {
+    mVoicePrompts = !!on;
+    toast(mVoicePrompts ? 'Voice cues enabled' : 'Voice cues off');
+  }
+  mWrite();
+  render();
+};
+mSpeak = function (text) {
+  if (!('speechSynthesis' in window) || !text) {
+    toast('Speech is not available in this browser');
+    return;
+  }
+  const voice = mVoiceList().find(function (v) {
+    return v.voiceURI === mVoiceURI;
+  });
+  if (!voice) {
+    toast('Choose an installed voice before previewing');
+    return;
+  }
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.voice = voice;
+  utterance.rate = 0.96;
+  utterance.pitch = 1;
+  speechSynthesis.speak(utterance);
+};
+mPreviewVoice = function () {
+  mSpeak('One small step. Take it at your own pace.');
+};
+const mTimerToggleBeforeScene = toggleTimer;
+toggleTimer = function () {
+  const wasRunning = running;
+  mTimerToggleBeforeScene();
+  if (!wasRunning && running && !mIsBreak) {
+    document.body.dataset.weather = mWeather;
+    if (!soundPlaying) startSound();
+  } else if (wasRunning && !running && soundPlaying) {
+    soundPlaying = false;
+    teardownAudio();
+    persist();
+  }
+};
+const mTimerResetBeforeScene = resetTimer;
+resetTimer = function () {
+  if (soundPlaying) {
+    soundPlaying = false;
+    teardownAudio();
+  }
+  mTimerResetBeforeScene();
+  persist();
+};
+const mBreakBeforeScene = mStartBreak;
+mStartBreak = function () {
+  if (soundPlaying) {
+    soundPlaying = false;
+    teardownAudio();
+  }
+  mBreakBeforeScene();
+};
+const mTickBeforeScene = tick;
+tick = function () {
+  const wasRunning = running;
+  mTickBeforeScene();
+  if (wasRunning && !running && !mIsBreak && soundPlaying) {
+    soundPlaying = false;
+    teardownAudio();
+    persist();
+  }
+};
