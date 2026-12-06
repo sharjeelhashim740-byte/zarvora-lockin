@@ -1,0 +1,11 @@
+import { readFile, rm, writeFile } from 'node:fs/promises';
+const files = [
+  'src/features/legacy-app/base-app.js',
+  'src/features/legacy-app/morrow.js',
+  'src/features/legacy-app/overrides.js',
+];
+const source = await Promise.all(files.map((file) => readFile(file, 'utf8')));
+await writeFile('public/js/morrow-app.js', source.join('\n'));
+for (const file of ['public/js/base-app.js', 'public/js/morrow.js', 'public/js/morrow-overrides.js']) {
+  await rm(file, { force: true });
+}
