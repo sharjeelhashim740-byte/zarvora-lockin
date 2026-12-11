@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # One-time setup of a fresh Ubuntu 22.04/24.04 server (e.g. Oracle Cloud Always Free) for Zarvora Lockin.
-# Run ON THE SERVER from the copied deploy/ folder:   sudo bash setup-server.sh zarvora.app
+# Run ON THE SERVER from the copied deploy/ folder:
+#   sudo bash setup-server.sh zarvora.app                          -> https://lockin.zarvora.app
+#   sudo bash setup-server.sh zarvoralockin.duckdns.org --single   -> https://zarvoralockin.duckdns.org (free)
 # Safe to run again: it only adds what is missing.
 set -euo pipefail
 
 DOMAIN="${1:-}"
+MODE="${2:-}"
+if [ "$MODE" = "--single" ]; then SITE="$DOMAIN"; else SITE="lockin.$DOMAIN"; fi
 NODE_VERSION="26.15.0"
 if [ -z "$DOMAIN" ] || ! [[ "$DOMAIN" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]]; then
-  echo "Usage: sudo bash setup-server.sh <your-domain>   (e.g. zarvora.app)"; exit 1
+  echo "Usage: sudo bash setup-server.sh <your-domain> [--single]   (e.g. zarvora.app)"; exit 1
 fi
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo."; exit 1; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -63,7 +67,7 @@ chmod 700 /var/lib/lockin
 chown lockin:adm /var/backups/lockin
 chmod 2750 /var/backups/lockin   # setgid: new backups inherit the adm group
 if [ ! -f /etc/lockin/lockin.env ]; then
-  sed "s#https://lockin.zarvora.app#https://lockin.$DOMAIN#" "$HERE/lockin.env.example" > /etc/lockin/lockin.env
+  sed "s#https://lockin.zarvora.app#https://$SITE#" "$HERE/lockin.env.example" > /etc/lockin/lockin.env
 fi
 chown root:root /etc/lockin/lockin.env
 chmod 600 /etc/lockin/lockin.env
@@ -73,7 +77,9 @@ install -m 755 "$HERE/backup.sh" /opt/lockin/backup.sh
 install -m 644 "$HERE/lockin.service" /etc/systemd/system/lockin.service
 install -m 644 "$HERE/lockin-backup.service" /etc/systemd/system/lockin-backup.service
 install -m 644 "$HERE/lockin-backup.timer" /etc/systemd/system/lockin-backup.timer
-sed "s/{\$DOMAIN}/$DOMAIN/g" "$HERE/Caddyfile" > /etc/caddy/Caddyfile
+CADDY_TEMPLATE="$HERE/Caddyfile"
+[ "$MODE" = "--single" ] && CADDY_TEMPLATE="$HERE/Caddyfile.single"
+sed "s/{\$DOMAIN}/$DOMAIN/g" "$CADDY_TEMPLATE" > /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 chown -R caddy:caddy /var/log/caddy
 systemctl daemon-reload
@@ -84,4 +90,4 @@ systemctl reload caddy || systemctl restart caddy
 echo
 echo "Setup done. The app itself arrives with the first deploy from your Mac:"
 echo "    deploy/deploy.sh ubuntu@<server-ip>"
-echo "Then open https://lockin.$DOMAIN"
+echo "Then open https://$SITE"

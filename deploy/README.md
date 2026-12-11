@@ -8,6 +8,22 @@ Steps marked **(you)** need your accounts or your card. Claude can do the steps 
 
 ---
 
+## Completely free option (no domain to buy)
+
+Use a free **DuckDNS** address instead of buying `zarvora.app`. The rest of this guide stays the same, with three differences:
+
+1. **Instead of step 1:** sign in at https://www.duckdns.org with Google. Claim a name such as `zarvoralockin`, and set its **current ip** to your Oracle server's public IP once you have it (after step 3).
+2. **Skip step 4.** DuckDNS is your DNS.
+3. **In step 5,** run the setup with your DuckDNS name and `--single`:
+
+   ```bash
+   ssh -i ~/.ssh/zarvora_lockin ubuntu@SERVER_IP 'sudo bash deploy/setup-server.sh zarvoralockin.duckdns.org --single'
+   ```
+
+Lockin is then at **https://zarvoralockin.duckdns.org**. If you buy a real domain later, run the setup again with the new name. Both addresses can keep working while people move over.
+
+---
+
 ## 1. Buy the domain (you)
 
 1. Sign in at https://dash.cloudflare.com.
