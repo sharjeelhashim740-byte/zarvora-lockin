@@ -333,18 +333,21 @@ test.describe('free plan', () => {
     expect(await page.evaluate('tasks.filter((task) => !done.has(task.id) && !task.example).length')).toBe(5);
   });
 
-  test('shows the local price and saves a referral code on the account screen', async ({ page }) => {
+  test('shows the local price and saves a referral code for sign-up', async ({ page }) => {
     await finishSetup(page, 'dark', { pro: false });
     await page.evaluate(() => window.go('Membership'));
     await expect(page.locator('.m-pro-big')).toContainText('Rs 230');
-    await page.evaluate(() => window.go('Account'));
     await page.getByLabel('Referral code').fill('not a code');
     await page.getByRole('button', { name: 'Apply' }).click();
     await expect(page.locator('#toast')).toContainText('does not look right');
     await page.getByLabel('Referral code').fill('lockin-7kq2xd');
     await page.getByRole('button', { name: 'Apply' }).click();
     await expect(page.locator('.m-referral-saved')).toContainText('LOCKIN-7KQ2XD');
+    // No account server behind this preview: sign-in stays off and says so, the code waits for sign-up.
+    await page.evaluate(() => window.go('Account'));
     await expect(page.locator('#mAccountEmail')).toBeDisabled();
+    await expect(page.locator('#mAccountReferral')).toHaveValue('LOCKIN-7KQ2XD');
+    await expect(page.locator('.m-account')).toContainText('Sign-in is not available right now');
   });
 });
 

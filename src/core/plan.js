@@ -89,7 +89,7 @@ export function priceLine(country) {
 }
 
 export function defaultPlan() {
-  return { version: 1, tier: 'free', source: 'none', referralCode: '', referralSavedAt: '' };
+  return { version: 1, tier: 'free', source: 'none', expiresAt: '', referralCode: '', referralSavedAt: '' };
 }
 
 export function normalizePlan(value) {
@@ -102,6 +102,7 @@ export function normalizePlan(value) {
     ...base,
     tier: tier === 'pro' && source !== 'none' ? 'pro' : 'free',
     source: tier === 'pro' ? source : 'none',
+    expiresAt: tier === 'pro' && typeof value.expiresAt === 'string' ? value.expiresAt : '',
     referralCode: referral.ok ? referral.code : '',
     referralSavedAt: referral.ok && typeof value.referralSavedAt === 'string' ? value.referralSavedAt : '',
   };
@@ -144,8 +145,22 @@ export function previewAllowed(hostname) {
 
 // What the app actually honours: a stored local preview counts only on a development
 // host, so copying a preview flag into a real site's storage does not unlock Pro.
-export function resolvePlan(stored, hostname) {
+// A server-confirmed purchase counts until its paid period ends (so Pro keeps working offline).
+export function resolvePlan(stored, hostname, now = Date.now()) {
   const plan = normalizePlan(stored);
-  if (plan.source === 'preview' && !previewAllowed(hostname)) return { ...plan, tier: 'free', source: 'none' };
+  const free = { ...plan, tier: 'free', source: 'none', expiresAt: '' };
+  if (plan.source === 'preview' && !previewAllowed(hostname)) return free;
+  if (plan.source === 'purchase' && !(Date.parse(plan.expiresAt) > now)) return free;
   return plan;
+}
+
+// Merge what the server says about the account into the locally cached plan.
+// The local preview (dev hosts only) is kept; otherwise the server is the source of truth.
+export function planFromServer(current, serverPlan) {
+  const plan = normalizePlan(current);
+  if (plan.source === 'preview') return plan;
+  if (serverPlan && serverPlan.tier === 'pro' && typeof serverPlan.expiresAt === 'string') {
+    return normalizePlan({ ...plan, tier: 'pro', source: 'purchase', expiresAt: serverPlan.expiresAt });
+  }
+  return normalizePlan({ ...plan, tier: 'free', source: 'none', expiresAt: '' });
 }

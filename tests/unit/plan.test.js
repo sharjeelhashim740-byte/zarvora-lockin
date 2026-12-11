@@ -12,10 +12,11 @@ import {
   previewAllowed,
   priceLine,
   resolvePlan,
+  planFromServer,
 } from '../../src/core/plan.js';
 
 const free = normalizePlan({});
-const pro = normalizePlan({ tier: 'pro', source: 'purchase' });
+const pro = normalizePlan({ tier: 'pro', source: 'purchase', expiresAt: '2999-01-01T00:00:00Z' });
 
 describe('pricing', () => {
   it('charges Rs 230 a month in Pakistan and $1 elsewhere', () => {
@@ -48,7 +49,18 @@ describe('plan state', () => {
     expect(isPro(resolvePlan(stored, 'localhost'))).toBe(true);
     expect(isPro(resolvePlan(stored, 'morrow.app'))).toBe(false);
     expect(resolvePlan(stored, 'morrow.app').referralCode).toBe('LOCKIN-7KQ2XD');
-    expect(isPro(resolvePlan({ tier: 'pro', source: 'purchase' }, 'morrow.app'))).toBe(true);
+    const paid = { tier: 'pro', source: 'purchase', expiresAt: '2026-12-31T00:00:00Z' };
+    expect(isPro(resolvePlan(paid, 'morrow.app', Date.parse('2026-12-20T00:00:00Z')))).toBe(true);
+    expect(isPro(resolvePlan(paid, 'morrow.app', Date.parse('2027-01-02T00:00:00Z')))).toBe(false);
+    expect(isPro(resolvePlan({ tier: 'pro', source: 'purchase' }, 'morrow.app'))).toBe(false);
+  });
+
+  it('takes Pro status from the server but keeps a dev preview and the saved referral code', () => {
+    const saved = { referralCode: 'LOCKIN-7KQ2XD' };
+    const paid = planFromServer(saved, { tier: 'pro', source: 'google_play', expiresAt: '2027-01-11T00:00:00Z' });
+    expect(paid).toMatchObject({ tier: 'pro', source: 'purchase', referralCode: 'LOCKIN-7KQ2XD' });
+    expect(planFromServer(paid, { tier: 'free' }).tier).toBe('free');
+    expect(planFromServer({ tier: 'pro', source: 'preview' }, { tier: 'free' }).source).toBe('preview');
   });
 });
 

@@ -27,10 +27,20 @@ export default defineConfig({
     { name: 'webkit-desktop', use: { ...desktop, browserName: 'webkit' } },
     { name: 'webkit-phone', use: { ...phone, browserName: 'webkit' } },
   ],
-  webServer: {
-    command: 'pnpm preview --host 127.0.0.1 --port 4173 --strictPort',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
-  },
+  webServer: [
+    {
+      command: 'pnpm preview --host 127.0.0.1 --port 4173 --strictPort',
+      url: 'http://127.0.0.1:4173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+    {
+      // The real account server with a throwaway in-memory database, serving the built app.
+      command: 'node server/index.mjs',
+      env: { PORT: '4174', DB_PATH: ':memory:', STATIC_DIR: 'dist' },
+      url: 'http://127.0.0.1:4174/api/health',
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+  ],
 });

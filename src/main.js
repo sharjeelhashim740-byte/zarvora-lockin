@@ -82,8 +82,8 @@ const country = detectCountry({
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
   languages: navigator.languages || [navigator.language || ''],
 });
-// The client only *reads* Pro. Until the payment server verifies purchases, the only
-// way to unlock it is a local preview on a development host (for testing).
+// The client only *reads* Pro: it comes from the account server (cached until the paid
+// period ends, so it works offline) or, on development hosts only, a local preview.
 window.MorrowPlan = Object.freeze({
   FREE_LIMITS,
   BILLING_PERIOD,
@@ -110,6 +110,85 @@ window.MorrowPlan = Object.freeze({
     return writePlan({ ...readPlan(), tier: on ? 'pro' : 'free', source: on ? 'preview' : 'none' });
   },
 });
+
+// ---- Account (sign-in, referral code, Pro status from the server) ------------------
+// Same-origin JSON API with an HttpOnly session cookie; the app never sees the token.
+const accountState = { status: 'checking', profile: null };
+function announceAccount() {
+  window.dispatchEvent(new CustomEvent('morrow:account', { detail: { status: accountState.status } }));
+}
+function applyProfile(profile) {
+  accountState.profile = profile;
+  accountState.status = profile ? 'signed-in' : 'signed-out';
+  writePlan(planFromServer(readPlan(), profile ? profile.plan : null));
+  announceAccount();
+}
+async function apiCall(path, { method = 'GET', body } = {}) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    return { ok: false, offline: true, error: 'You seem to be offline. Try again when you are connected.' };
+  }
+  let data = {};
+  try {
+    data = await response.json();
+  } catch {
+    data = {};
+  }
+  return { ok: response.ok, status: response.status, data, error: data.error || 'Something went wrong.' };
+}
+async function refreshAccount() {
+  const health = await apiCall('/api/health');
+  // A static host may answer any path with the app page, so insist on the real JSON reply.
+  if (!health.ok || health.data.ok !== true) {
+    // Offline or a copy of the app without the account server: keep the cached plan.
+    accountState.status = health.offline ? 'offline' : 'unavailable';
+    announceAccount();
+    return accountState;
+  }
+  const me = await apiCall('/api/me');
+  if (me.ok && me.data.signedIn === true && typeof me.data.email === 'string') applyProfile(me.data);
+  else if (me.ok && me.data.signedIn === false) applyProfile(null);
+  else {
+    accountState.status = 'unavailable';
+    announceAccount();
+  }
+  return accountState;
+}
+window.MorrowAccount = Object.freeze({
+  state: () => ({ status: accountState.status, profile: accountState.profile }),
+  refresh: refreshAccount,
+  async signUp(email, password, referralCode) {
+    const result = await apiCall('/api/signup', {
+      method: 'POST',
+      body: { email, password, ...(referralCode ? { referralCode } : {}) },
+    });
+    if (result.ok) applyProfile(result.data);
+    return result;
+  },
+  async signIn(email, password) {
+    const result = await apiCall('/api/login', { method: 'POST', body: { email, password } });
+    if (result.ok) applyProfile(result.data);
+    return result;
+  },
+  async signOut() {
+    const result = await apiCall('/api/logout', { method: 'POST', body: {} });
+    if (result.ok) applyProfile(null);
+    return result;
+  },
+  async deleteAccount(password) {
+    const result = await apiCall('/api/account', { method: 'DELETE', body: { password } });
+    if (result.ok) applyProfile(null);
+    return result;
+  },
+});
+if (location.protocol !== 'file:') refreshAccount();
 
 function loadClassicScript(source) {
   return new Promise((resolve, reject) => {
