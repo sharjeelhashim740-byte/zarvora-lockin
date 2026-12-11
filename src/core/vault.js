@@ -38,7 +38,7 @@ export async function encryptVaultData(data, key, cryptoApi = globalThis.crypto)
 
 export async function decryptVaultData(payload, key, cryptoApi = globalThis.crypto) {
   if (!payload || payload.version !== 1 || typeof payload.iv !== 'string' || typeof payload.ciphertext !== 'string') {
-    throw new Error('The private Morrow data is not a valid encrypted record.');
+    throw new Error('The private Lockin data is not a valid encrypted record.');
   }
   const plaintext = await cryptoApi.subtle.decrypt(
     { name: 'AES-GCM', iv: decodeBase64(payload.iv) },

@@ -1,4 +1,4 @@
-/* Morrow product layer — personalized focus and ADHD support, powered by Zarvora. */
+/* Lockin product layer — personalized focus and ADHD support, powered by Zarvora. */
 const mRootRead = () => window.MorrowStorage.readLegacyRoot();
 const mSaved = mRootRead().morrow || {};
 let mProfile = { ...(mSaved.profile || {}) };
@@ -157,7 +157,7 @@ function mHomeHTML() {
     ? taskRows(openTasks.slice(0, 2))
     : '<div class="m-home-empty">That is everything for now. Enjoy the breathing room.</div>';
 
-  const top = `<div class="toprow m-home-top"><div class="m-home-mark" aria-hidden="true"><span>m</span></div><div class="m-home-brand">MORROW <span>·</span> POWERED BY ZARVORA</div><div class="spacer"></div><button class="m-home-tools" aria-label="Open Tools and options" onclick="go('More')"><span aria-hidden="true">☷</span>Tools</button><button class="circle" aria-label="Medication reminders" onclick="go('Medication')">◷</button><button class="m-home-avatar" aria-label="Profile and settings" onclick="go('Profile')">${mProfile.name ? mEsc(mProfile.name.charAt(0).toUpperCase()) : '✳'}</button></div>`;
+  const top = `<div class="toprow m-home-top"><div class="m-home-mark" aria-hidden="true"><span>L</span></div><div class="m-home-brand">ZARVORA LOCKIN</div><div class="spacer"></div><button class="m-home-tools" aria-label="Open Tools and options" onclick="go('More')"><span aria-hidden="true">☷</span>Tools</button><button class="circle" aria-label="Medication reminders" onclick="go('Medication')">◷</button><button class="m-home-avatar" aria-label="Profile and settings" onclick="go('Profile')">${mProfile.name ? mEsc(mProfile.name.charAt(0).toUpperCase()) : '✳'}</button></div>`;
   const focusCard = `<section class="m-home-focus" aria-label="Your next step">
       <div class="m-home-focus-top"><span class="m-home-label"><i></i> YOUR NEXT SMALL WIN</span><span class="m-home-focus-count">${openTasks.length} open</span></div>
       <div class="m-home-focus-copy"><div class="m-home-overline">START HERE</div><h2>${taskTitle}</h2><p>${taskMeta}</p></div>
@@ -184,7 +184,7 @@ function mProEntryCard() {
   const plan = window.MorrowPlan;
   if (!plan) return '';
   const pro = plan.isPro();
-  return `<div class="morrow-plan m-pro-entry"><div><div class="eyetag">${pro ? 'YOUR PLAN · PRO' : 'MORROW PRO'}</div><strong>${pro ? 'Everything is unlocked' : 'Unlock everything for ' + mEsc(plan.priceLine)}</strong></div><div class="m-pro-entry-actions"><button class="toggle" onclick="go('Membership')">${pro ? 'Your plan' : 'See Pro'}</button><button class="toggle" onclick="go('Account')">Sign in</button></div></div>`;
+  return `<div class="morrow-plan m-pro-entry"><div><div class="eyetag">${pro ? 'YOUR PLAN · PRO' : 'LOCKIN PRO'}</div><strong>${pro ? 'Everything is unlocked' : 'Unlock everything for ' + mEsc(plan.priceLine)}</strong></div><div class="m-pro-entry-actions"><button class="toggle" onclick="go('Membership')">${pro ? 'Your plan' : 'See Pro'}</button><button class="toggle" onclick="go('Account')">Sign in</button></div></div>`;
 }
 function mRoleLabel() {
   return mProfile.role || 'Everyday focus';
@@ -201,7 +201,7 @@ function mSetupHTML() {
   if (mSetupStep === 0)
     fields = `<label for="mSetupName">What should we call you? <span class="small">(optional)</span></label><input id="mSetupName" class="morrow-field" maxlength="32" placeholder="Your name" value="${mEsc(mProfile.name || '')}"><label for="mSetupRole">What does most of your week look like?</label><select id="mSetupRole" class="morrow-field">${['A bit of everything', 'Work', 'University / college', 'USMLE / professional exams', 'Caregiving / home'].map((x) => `<option ${mProfile.role === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
   if (mSetupStep === 1)
-    fields = `<label for="mSetupGoal">What would you like help with first?</label><select id="mSetupGoal" class="morrow-field">${['Start tasks more easily', 'Study with a steadier rhythm', 'Plan a predictable workday', 'Build routines that fit', 'Sleep and morning rhythm', 'Make room for life outside work'].map((x) => `<option ${mProfile.goal === x ? 'selected' : ''}>${x}</option>`).join('')}</select><p class="morrow-footnote">You can change this any time. Morrow adapts suggestions to your chosen track.</p>`;
+    fields = `<label for="mSetupGoal">What would you like help with first?</label><select id="mSetupGoal" class="morrow-field">${['Start tasks more easily', 'Study with a steadier rhythm', 'Plan a predictable workday', 'Build routines that fit', 'Sleep and morning rhythm', 'Make room for life outside work'].map((x) => `<option ${mProfile.goal === x ? 'selected' : ''}>${x}</option>`).join('')}</select><p class="morrow-footnote">You can change this any time. Lockin adapts suggestions to your chosen track.</p>`;
   if (mSetupStep === 2)
     fields = `<label for="mSetupMotivation">What matters to you about that goal? <span class="small">(optional)</span></label><input id="mSetupMotivation" class="morrow-field" maxlength="120" placeholder="A person, dream, value, or reason" value="${mEsc(mProfile.motivation || '')}"><p class="morrow-footnote">This stays on this device and shapes your private encouragement. Skip it if you prefer.</p>`;
   if (mSetupStep === 3)
@@ -215,7 +215,7 @@ function mSetupHTML() {
   return mPage(
     'A workspace shaped around you',
     `Step ${mSetupStep + 1} of 4 · ${steps[mSetupStep]}. You can change these choices later.`,
-    `<div class="morrow-hero"><span class="morrow-brand">${window.MorrowBrand.name} · ${window.MorrowBrand.attribution}</span><div class="setup-stepper" role="group" aria-label="Setup progress">${steps.map((label, i) => `<span class="setup-step ${i <= mSetupStep ? 'complete' : ''}" aria-hidden="true"></span>`).join('')}</div><h2>${['Start with your week', 'Choose a useful direction', 'Keep your reason close', 'Set a comfortable feel'][mSetupStep]}</h2><p>${['Study, work, caregiving, or a little of everything.', 'We will use this to make your starting point feel relevant.', 'A kind reminder of why this matters, only if you want one.', 'Pick a visual theme and the sound you want for focus.'][mSetupStep]}</p></div><div class="card priority morrow-fields setup-card">${fields}<div class="setup-actions">${mSetupStep > 0 ? '<button class="toggle" onclick="mSetupBack()">Back</button>' : '<button class="toggle" onclick="mSkipSetup()">Set up later</button>'}<button class="primary-wide" onclick="${mSetupStep === 3 ? 'mCompleteSetup()' : 'mSetupNext()'}">${mSetupStep === 3 ? 'Start with one small step' : 'Continue'}</button></div><p class="morrow-footnote">Morrow offers planning and learning tools, not diagnosis or treatment. Your answers stay on this device.</p></div>`,
+    `<div class="morrow-hero"><span class="morrow-brand">${window.MorrowBrand.name}</span><div class="setup-stepper" role="group" aria-label="Setup progress">${steps.map((label, i) => `<span class="setup-step ${i <= mSetupStep ? 'complete' : ''}" aria-hidden="true"></span>`).join('')}</div><h2>${['Start with your week', 'Choose a useful direction', 'Keep your reason close', 'Set a comfortable feel'][mSetupStep]}</h2><p>${['Study, work, caregiving, or a little of everything.', 'We will use this to make your starting point feel relevant.', 'A kind reminder of why this matters, only if you want one.', 'Pick a visual theme and the sound you want for focus.'][mSetupStep]}</p></div><div class="card priority morrow-fields setup-card">${fields}<div class="setup-actions">${mSetupStep > 0 ? '<button class="toggle" onclick="mSetupBack()">Back</button>' : '<button class="toggle" onclick="mSkipSetup()">Set up later</button>'}<button class="primary-wide" onclick="${mSetupStep === 3 ? 'mCompleteSetup()' : 'mSetupNext()'}">${mSetupStep === 3 ? 'Start with one small step' : 'Continue'}</button></div><p class="morrow-footnote">Lockin offers planning and learning tools, not diagnosis or treatment. Your answers stay on this device.</p></div>`,
   );
 }
 function mSetupNext() {
@@ -276,10 +276,10 @@ function mDecorateScreenMarkup(markup) {
     markup = markup
       .replace('Your space', 'Tools & options')
       .replace('The right tool for this moment.', 'Your focus tools, plans, and personal settings.');
-    markup += `${mProEntryCard()}<div class="morrow-kicker">Build your Morrow workspace</div><div class="morrow-grid">${mActionCard('▶', 'Focus', 'Choose a method and a voice.', 'Focus')}${mActionCard('✧', '30-day course', 'Learn one practical tool at a time.', 'Course')}${mActionCard('◷', 'Workday map', 'Make the day less blank.', 'Workday')}${mActionCard('☾', 'Sleep rhythm', 'Set your own wind-down and wake reminders.', 'Sleep')}${mActionCard('◎', 'Accountability circle', 'Share only what you choose.', 'Circle')}${mActionCard('♥', 'Care & safety', 'Your trusted contact and local support.', 'Care')}${mActionCard('♧', 'Profile & goals', 'Tune Morrow to your life.', 'Profile')}${mActionCard('◉', 'Membership', 'Compare Free and Plus previews.', 'Membership')}</div><div class="morrow-banner"><strong>Make the app feel right</strong><p>Choose Sunlit, Rain Room, Golden Hour, or Night Sky in settings. Each scene changes the workspace light and atmosphere. It is a visual mood, not live weather.</p></div>`;
+    markup += `${mProEntryCard()}<div class="morrow-kicker">Build your Lockin workspace</div><div class="morrow-grid">${mActionCard('▶', 'Focus', 'Choose a method and a voice.', 'Focus')}${mActionCard('✧', '30-day course', 'Learn one practical tool at a time.', 'Course')}${mActionCard('◷', 'Workday map', 'Make the day less blank.', 'Workday')}${mActionCard('☾', 'Sleep rhythm', 'Set your own wind-down and wake reminders.', 'Sleep')}${mActionCard('◎', 'Accountability circle', 'Share only what you choose.', 'Circle')}${mActionCard('♥', 'Care & safety', 'Your trusted contact and local support.', 'Care')}${mActionCard('♧', 'Profile & goals', 'Tune Lockin to your life.', 'Profile')}${mActionCard('◉', 'Membership', 'Compare Free and Plus previews.', 'Membership')}</div><div class="morrow-banner"><strong>Make the app feel right</strong><p>Choose Sunlit, Rain Room, Golden Hour, or Night Sky in settings. Each scene changes the workspace light and atmosphere. It is a visual mood, not live weather.</p></div>`;
   }
   if (page === 'Settings')
-    markup += `${mProEntryCard()}<div class="morrow-kicker">Morrow workspace</div><button class="card med-row" style="width:100%;text-align:left;color:inherit;cursor:pointer" onclick="go('Profile')"><div><div class="taskname">Personal details and goals</div><div class="meta">${mEsc(mRoleLabel())} · ${mEsc(mFriendlyGoal())}</div></div><span class="lime">↗</span></button><div class="card priority m-weather-settings"><div class="taskname">Set the atmosphere</div><div class="meta">Choose a light-and-motion scene for every screen. It is a visual mood, not live weather, and it stays still in quiet or low-stimulation mode.</div><div class="m-weather-picker" role="group" aria-label="Choose your visual atmosphere">${[
+    markup += `${mProEntryCard()}<div class="morrow-kicker">Lockin workspace</div><button class="card med-row" style="width:100%;text-align:left;color:inherit;cursor:pointer" onclick="go('Profile')"><div><div class="taskname">Personal details and goals</div><div class="meta">${mEsc(mRoleLabel())} · ${mEsc(mFriendlyGoal())}</div></div><span class="lime">↗</span></button><div class="card priority m-weather-settings"><div class="taskname">Set the atmosphere</div><div class="meta">Choose a light-and-motion scene for every screen. It is a visual mood, not live weather, and it stays still in quiet or low-stimulation mode.</div><div class="m-weather-picker" role="group" aria-label="Choose your visual atmosphere">${[
       ['clear', 'Sunlit', 'Soft light and floating motes'],
       ['rain', 'Rain room', 'Falling rain and water glow'],
       ['dusk', 'Golden hour', 'Warm horizon and fireflies'],
@@ -291,14 +291,14 @@ function mDecorateScreenMarkup(markup) {
       )
       .join(
         '',
-      )}</div></div><div class="morrow-banner"><strong>Focus lock and Do Not Disturb</strong><p>Focus lock can hide Morrow’s navigation while a timer runs. A browser app cannot turn on your phone’s system Do Not Disturb or block other apps; set those in your device controls.</p><button class="toggle" onclick="go('Focus')">Open Focus Lock</button></div><button class="toggle" style="width:100%" onclick="go('Membership')">Free and Plus options</button>`;
+      )}</div></div><div class="morrow-banner"><strong>Focus lock and Do Not Disturb</strong><p>Focus lock can hide Lockin’s navigation while a timer runs. A browser app cannot turn on your phone’s system Do Not Disturb or block other apps; set those in your device controls.</p><button class="toggle" onclick="go('Focus')">Open Focus Lock</button></div><button class="toggle" style="width:100%" onclick="go('Membership')">Free and Plus options</button>`;
   if (page === 'Medication' && mIsPrivateDataLocked())
     markup = `${header('Medication reminders', 'Your prescribed reminder labels are protected on this device.')}<div class="morrow-plan"><p>Unlock private details in Settings to view or update reminders.</p><button class="toggle" onclick="go('Settings')">Unlock private details</button></div>`;
   if (page === 'Settings') {
     const enabled = window.MorrowStorage.isPrivateVaultEnabled(),
       unlocked = window.MorrowStorage.isPrivateVaultUnlocked();
     if (!enabled)
-      markup += `<div class="morrow-plan morrow-fields"><div class="eyetag">OPTIONAL · ON THIS DEVICE</div><h3>Protect private details</h3><p>Encrypt medication labels, care contacts, and your accountability contact with a passcode. Your data remains on this device. Morrow cannot recover a forgotten passcode. Turning this on replaces the temporary migration safety copy with the encrypted current data.</p><label for="mVaultPassword">Passcode · at least 8 characters</label><input class="morrow-field" id="mVaultPassword" type="password" autocomplete="new-password" minlength="8"><label for="mVaultConfirm">Confirm passcode</label><input class="morrow-field" id="mVaultConfirm" type="password" autocomplete="new-password" minlength="8"><button class="primary-wide" onclick="mEnablePrivateProtection()">Turn on private protection</button></div>`;
+      markup += `<div class="morrow-plan morrow-fields"><div class="eyetag">OPTIONAL · ON THIS DEVICE</div><h3>Protect private details</h3><p>Encrypt medication labels, care contacts, and your accountability contact with a passcode. Your data remains on this device. Lockin cannot recover a forgotten passcode. Turning this on replaces the temporary migration safety copy with the encrypted current data.</p><label for="mVaultPassword">Passcode · at least 8 characters</label><input class="morrow-field" id="mVaultPassword" type="password" autocomplete="new-password" minlength="8"><label for="mVaultConfirm">Confirm passcode</label><input class="morrow-field" id="mVaultConfirm" type="password" autocomplete="new-password" minlength="8"><button class="primary-wide" onclick="mEnablePrivateProtection()">Turn on private protection</button></div>`;
     else if (!unlocked)
       markup += `<div class="morrow-plan morrow-fields"><div class="eyetag">PRIVATE DETAILS ARE LOCKED</div><h3>Unlock on this device</h3><p>Your medication labels and care and accountability contacts are encrypted. Enter your passcode to use them.</p><label for="mVaultPassword">Passcode</label><input class="morrow-field" id="mVaultPassword" type="password" autocomplete="current-password"><button class="primary-wide" onclick="mUnlockPrivateProtection()">Unlock private details</button></div>`;
     else
@@ -307,13 +307,13 @@ function mDecorateScreenMarkup(markup) {
   if (page === 'Connections')
     markup += `<div class="morrow-kicker">Health and work connections</div><div class="morrow-plan"><h3>Sleep data, with your permission</h3><p>Apple Health and Android Health Connect require native app capabilities and a separate, explicit permission for sleep data. This browser preview has no access to either health store.</p><div class="morrow-grid"><a class="toggle" href="https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data" target="_blank" rel="noopener">HealthKit details</a><a class="toggle" href="https://developer.android.com/health-and-fitness/health-connect/features/sleep-sessions" target="_blank" rel="noopener">Health Connect details</a></div><button class="toggle" onclick="go('Sleep')">Set a local sleep rhythm</button></div><div class="morrow-plan"><h3>ChatGPT planning handoff</h3><p>Use a private, user-initiated copy-and-paste handoff from the planner. There is no API key in the browser and no background data sharing.</p><button class="toggle" onclick="go('AI Assistant')">Open the planner</button></div>`;
   if (page === 'Videos') {
-    markup = markup.replace('ZARVORA ORIGINAL ·', 'MORROW MINI-REEL ·');
+    markup = markup.replace('ZARVORA ORIGINAL ·', 'LOCKIN MINI-REEL ·');
     markup = markup.replace('PICK YOUR NEXT MINI-REEL', 'ADHD MINI-REELS · FILTER BY WHAT YOU NEED');
     const topics = ['All', 'Start', 'Study', 'Work', 'Time', 'Reset', 'Sleep', 'Strengths'];
     const filters = `<div class="morrow-pillrow" role="group" aria-label="Filter ADHD mini-reels by topic">${topics.map((x) => `<button class="toggle morrow-topic ${mReelTopic === x ? 'active' : ''}" aria-pressed="${mReelTopic === x}" onclick="mSetReelTopic('${x}')">${x === 'All' ? 'All reels' : x}</button>`).join('')}</div>`;
     markup = markup.replace('<div class="lesson-list">', filters + '<div class="lesson-list">');
   }
-  if (page === 'Watch') markup = markup.replace('ZARVORA · RIGHT NOW', 'MORROW · RIGHT NOW');
+  if (page === 'Watch') markup = markup.replace('ZARVORA · RIGHT NOW', 'LOCKIN · RIGHT NOW');
   return markup;
 }
 window.MorrowRender.decorateScreen = mDecorateScreenMarkup;
@@ -385,7 +385,7 @@ render = function () {
   if (page === 'Setup') document.getElementById('nav').innerHTML = '';
   if (mFocusLocked && page === 'Focus')
     document.getElementById('nav').innerHTML =
-      `<div class="morrow-lockbar"><span class="small">FOCUS LOCK · APP ONLY</span><button class="toggle" onclick="mToggleFocusLock()">Unlock Morrow</button></div>`;
+      `<div class="morrow-lockbar"><span class="small">FOCUS LOCK · APP ONLY</span><button class="toggle" onclick="mToggleFocusLock()">Unlock Lockin</button></div>`;
 };
 const mBaseGo = go;
 go = function (p) {
@@ -409,7 +409,7 @@ function mSaveProfile() {
     setup: true,
   };
   mWrite();
-  toast('Your Morrow setup is updated');
+  toast('Your Lockin setup is updated');
   go('Home');
 }
 function mCourseHTML() {
@@ -426,7 +426,7 @@ function mCourseHTML() {
   return mPage(
     '30 days, one small tool at a time',
     `A flexible learning path for ${mEsc(path)}. No streaks, grades, or promise of treatment.`,
-    `<div class="morrow-course"><span class="eyetag">MORROW LEARNING PATH · WEEK ${week} OF 6</span><h2>Day ${day}: ${mEsc(lesson.title)}</h2><p>${mEsc(lesson.action)}</p><div class="morrow-progress" data-progress="${progress}"><i></i></div><div class="row"><span class="small">${mCourseDone.size} of 30 experiments explored</span><span class="small">${progress}%</span></div><button class="primary-wide" style="width:100%;margin-top:12px" onclick="mCompleteCourseDay(${day})">${mCourseDone.has(day) ? '✓ Completed · choose next' : 'Try this today'}</button><button class="toggle" style="width:100%;margin-top:8px" onclick="mSetCourseDay(${Math.max(1, day - 1)})">← Previous lesson</button></div><div class="morrow-kicker">30 flexible lessons</div><div class="morrow-days">${mCourse.map((x, i) => `<button aria-label="Day ${x.day}: ${mEsc(x.title)}" class="morrow-daydot ${x.day === day ? 'active' : ''} ${mCourseDone.has(x.day) ? 'done' : ''}" onclick="mSetCourseDay(${x.day})">${x.day}</button>`).join('')}</div><div class="morrow-banner"><strong>How to use this course</strong><p>Try one idea, change it, or skip it. Practical supports such as routines, small steps, sound choices, and written reminders appear in NHS ADHD guidance; individual fit varies. Morrow is educational, not clinical care.</p></div><a class="small" href="https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/" target="_blank" rel="noopener">Read practical ADHD strategies from the NHS ↗</a>`,
+    `<div class="morrow-course"><span class="eyetag">LOCKIN LEARNING PATH · WEEK ${week} OF 6</span><h2>Day ${day}: ${mEsc(lesson.title)}</h2><p>${mEsc(lesson.action)}</p><div class="morrow-progress" data-progress="${progress}"><i></i></div><div class="row"><span class="small">${mCourseDone.size} of 30 experiments explored</span><span class="small">${progress}%</span></div><button class="primary-wide" style="width:100%;margin-top:12px" onclick="mCompleteCourseDay(${day})">${mCourseDone.has(day) ? '✓ Completed · choose next' : 'Try this today'}</button><button class="toggle" style="width:100%;margin-top:8px" onclick="mSetCourseDay(${Math.max(1, day - 1)})">← Previous lesson</button></div><div class="morrow-kicker">30 flexible lessons</div><div class="morrow-days">${mCourse.map((x, i) => `<button aria-label="Day ${x.day}: ${mEsc(x.title)}" class="morrow-daydot ${x.day === day ? 'active' : ''} ${mCourseDone.has(x.day) ? 'done' : ''}" onclick="mSetCourseDay(${x.day})">${x.day}</button>`).join('')}</div><div class="morrow-banner"><strong>How to use this course</strong><p>Try one idea, change it, or skip it. Practical supports such as routines, small steps, sound choices, and written reminders appear in NHS ADHD guidance; individual fit varies. Lockin is educational, not clinical care.</p></div><a class="small" href="https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/" target="_blank" rel="noopener">Read practical ADHD strategies from the NHS ↗</a>`,
   );
 }
 function mSetCourseDay(day) {
@@ -466,7 +466,7 @@ function mTomorrowHTML() {
             )
             .join('')}`
         : ''
-    }<div class="morrow-banner"><strong>Designed for fewer surprises</strong><p>Morrow gives you a preview, not a rigid schedule. Add buffer time and revise it when meetings, energy, or priorities change.</p></div>`,
+    }<div class="morrow-banner"><strong>Designed for fewer surprises</strong><p>Lockin gives you a preview, not a rigid schedule. Add buffer time and revise it when meetings, energy, or priorities change.</p></div>`,
   );
 }
 function mTimeLabelAt(i) {
@@ -530,7 +530,7 @@ function mWorkdayHTML() {
   return mPage(
     'Today, with a little shape',
     'Your preview is based on tasks you saved here. Meetings and calendar changes are not synced.',
-    `<div class="morrow-hero"><span class="eyetag">TODAY’S MAP</span><h1>${list.length ? `${list.length} open anchors` : 'Room to choose'}</h1><p>${mEsc(mProfile.role || 'Your day')} · ${focusMinutes} focus minutes logged today.</p></div><div class="morrow-kicker">Next useful steps</div><div class="morrow-timeline">${items}</div><div class="morrow-grid">${mActionCard('＋', 'Catch a thought', 'Capture it without sorting now.', 'Quick Capture')}${mActionCard('◷', 'Start one block', 'Choose a focus method and voice.', 'Focus')}${mActionCard('▤', 'Plan tomorrow', 'Make a gentle outline for the next day.', 'Tomorrow')}${mActionCard('⇧', 'Share progress', 'A private, manual update.', 'Circle')}</div><div class="morrow-banner"><strong>What we can’t predict yet</strong><p>Without calendar access, Morrow cannot see meetings or outside changes. Import a calendar file or add the three most important anchors manually to make this view useful.</p><button class="toggle" onclick="go('Connections')">Calendar and health connections ↗</button></div>`,
+    `<div class="morrow-hero"><span class="eyetag">TODAY’S MAP</span><h1>${list.length ? `${list.length} open anchors` : 'Room to choose'}</h1><p>${mEsc(mProfile.role || 'Your day')} · ${focusMinutes} focus minutes logged today.</p></div><div class="morrow-kicker">Next useful steps</div><div class="morrow-timeline">${items}</div><div class="morrow-grid">${mActionCard('＋', 'Catch a thought', 'Capture it without sorting now.', 'Quick Capture')}${mActionCard('◷', 'Start one block', 'Choose a focus method and voice.', 'Focus')}${mActionCard('▤', 'Plan tomorrow', 'Make a gentle outline for the next day.', 'Tomorrow')}${mActionCard('⇧', 'Share progress', 'A private, manual update.', 'Circle')}</div><div class="morrow-banner"><strong>What we can’t predict yet</strong><p>Without calendar access, Lockin cannot see meetings or outside changes. Import a calendar file or add the three most important anchors manually to make this view useful.</p><button class="toggle" onclick="go('Connections')">Calendar and health connections ↗</button></div>`,
   );
 }
 function mSleepHTML() {
@@ -539,7 +539,7 @@ function mSleepHTML() {
     mins = Number(mSleep.windDown || 30);
   return mPage(
     'Sleep rhythm',
-    'Choose reminders that fit you. Morrow does not measure sleep in this browser.',
+    'Choose reminders that fit you. Lockin does not measure sleep in this browser.',
     `<div class="morrow-plan"><div class="eyetag">YOUR WIND-DOWN AND WAKE CUES</div><h3>A gentle schedule, chosen by you</h3><div class="morrow-inline"><div><label class="small" for="mBedTime">Wind-down cue</label><input id="mBedTime" type="time" class="morrow-field" value="${mEsc(bed)}"></div><div><label class="small" for="mWakeTime">Wake reminder</label><input id="mWakeTime" type="time" class="morrow-field" value="${mEsc(wake)}"></div></div><label class="small" for="mWindDown">Minutes before bedtime</label><select id="mWindDown" class="morrow-field">${[0, 15, 30, 45, 60].map((x) => `<option value="${x}" ${x === mins ? 'selected' : ''}>${x === 0 ? 'At bedtime' : `${x} minutes before`}</option>`).join('')}</select><button class="primary-wide" style="width:100%" onclick="mSaveSleep()">Save my sleep cues</button><button class="toggle" style="width:100%;margin-top:8px" onclick="mEnableNotifications('sleep')">${mSleep.alerts ? '✓ Reminders enabled' : 'Allow browser reminders'}</button><p class="morrow-footnote">Browser reminders appear only while this app is open and visible; they are not reliable alarms and cannot wake a sleeping or closed device. Use your phone or watch alarm for waking.</p></div><div class="morrow-plan"><h3>Sleep tracking connections</h3><p>Real Apple Health or Android Health Connect sleep data needs a native app, platform permissions, and a separate privacy review. No sleep data is read or uploaded in this preview.</p><button class="toggle" onclick="go('Connections')">See connection requirements ↗</button></div><div class="morrow-banner"><strong>Flexible, not medical advice</strong><p>Sleep routines are personal. Follow your care team’s advice and change these cues when they stop helping.</p></div>`,
   );
 }
@@ -568,7 +568,7 @@ function mEnableNotifications(scope) {
         mCircle.nudges = true;
       }
       mWrite();
-      toast('The reminder you chose is enabled while Morrow is open');
+      toast('The reminder you chose is enabled while Lockin is open');
     } else toast('Notifications were not enabled');
     render();
   });
@@ -647,7 +647,7 @@ function mCircleHTML() {
   return mPage(
     'Your accountability circle',
     'A supportive person you choose. Sharing is always manual in this preview.',
-    `<div class="morrow-plan morrow-fields"><div class="eyetag">ONE PERSON, ON YOUR TERMS</div><label for="mCircleRelation">They are my…</label><select class="morrow-field" id="mCircleRelation">${['Partner', 'Parent or family', 'Friend', 'Coach', 'Study partner', 'Other'].map((x) => `<option ${relation === x ? 'selected' : ''}>${x}</option>`).join('')}</select><label for="mCircleName">Name <span class="small">(optional)</span></label><input class="morrow-field" id="mCircleName" maxlength="48" value="${mEsc(name)}" placeholder="What should we call them?"><label for="mCirclePhone">Phone for text sharing <span class="small">(optional)</span></label><input class="morrow-field" id="mCirclePhone" type="tel" value="${mEsc(phone)}" placeholder="Use country code if needed"><label for="mCircleEmail">Email <span class="small">(optional)</span></label><input class="morrow-field" id="mCircleEmail" type="email" value="${mEsc(email)}" placeholder="name@example.com"><label for="mShareTime">A reminder for me to share</label><input class="morrow-field" id="mShareTime" type="time" value="${mEsc(mCircle.time || '18:00')}"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="mIncludeTask" type="checkbox" ${mCircle.includeTask ? 'checked' : ''}>Include one next task in the report I choose to send</label><button class="primary-wide" style="width:100%;margin-top:8px" onclick="mSaveCircle()">Save my circle</button></div><div class="morrow-plan"><div class="eyetag">TODAY’S SHARE PREVIEW</div><h3>${mEsc(mCircle.name || 'Your person')} · ${mins} focus minutes</h3><p>${done.size} completed step${done.size === 1 ? '' : 's'} marked · ${tasks.filter((t) => !done.has(t.id)).length} open. Your report leaves task names and medication details out unless you choose the checkbox above.</p><div class="morrow-grid"><button class="primary-wide" onclick="mShareReport('share')">Share now ↗</button><button class="toggle" onclick="mShareReport('copy')">Copy report</button></div>${email ? `<a class="toggle" style="display:block;text-align:center;text-decoration:none" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('A small Morrow progress update')}&body=${encodeURIComponent(mReportText())}">Email ${mEsc(mCircle.name || 'my person')} ↗</a>` : ''}${phone ? `<a class="toggle" style="display:block;text-align:center;margin-top:8px;text-decoration:none" href="sms:${encodeURIComponent(phone)}?body=${encodeURIComponent(mReportText())}">Text ${mEsc(mCircle.name || 'my person')} ↗</a>` : ''}<button class="toggle" style="width:100%;margin-top:10px" onclick="mEnableNotifications('circle')">${mCircle.nudges ? '✓ Daily share reminder enabled' : 'Remind me to share this report'}</button><p class="morrow-footnote">The reminder nudges you; it does not message your person automatically. Notifications require permission and Morrow to stay open and visible.</p></div><div class="morrow-banner"><strong>Healthy accountability</strong><p>Ask what kind of support feels helpful to you. You can edit or remove this contact at any time; details stay on this device.</p></div>`,
+    `<div class="morrow-plan morrow-fields"><div class="eyetag">ONE PERSON, ON YOUR TERMS</div><label for="mCircleRelation">They are my…</label><select class="morrow-field" id="mCircleRelation">${['Partner', 'Parent or family', 'Friend', 'Coach', 'Study partner', 'Other'].map((x) => `<option ${relation === x ? 'selected' : ''}>${x}</option>`).join('')}</select><label for="mCircleName">Name <span class="small">(optional)</span></label><input class="morrow-field" id="mCircleName" maxlength="48" value="${mEsc(name)}" placeholder="What should we call them?"><label for="mCirclePhone">Phone for text sharing <span class="small">(optional)</span></label><input class="morrow-field" id="mCirclePhone" type="tel" value="${mEsc(phone)}" placeholder="Use country code if needed"><label for="mCircleEmail">Email <span class="small">(optional)</span></label><input class="morrow-field" id="mCircleEmail" type="email" value="${mEsc(email)}" placeholder="name@example.com"><label for="mShareTime">A reminder for me to share</label><input class="morrow-field" id="mShareTime" type="time" value="${mEsc(mCircle.time || '18:00')}"><label class="small" style="display:flex;gap:8px;align-items:flex-start"><input id="mIncludeTask" type="checkbox" ${mCircle.includeTask ? 'checked' : ''}>Include one next task in the report I choose to send</label><button class="primary-wide" style="width:100%;margin-top:8px" onclick="mSaveCircle()">Save my circle</button></div><div class="morrow-plan"><div class="eyetag">TODAY’S SHARE PREVIEW</div><h3>${mEsc(mCircle.name || 'Your person')} · ${mins} focus minutes</h3><p>${done.size} completed step${done.size === 1 ? '' : 's'} marked · ${tasks.filter((t) => !done.has(t.id)).length} open. Your report leaves task names and medication details out unless you choose the checkbox above.</p><div class="morrow-grid"><button class="primary-wide" onclick="mShareReport('share')">Share now ↗</button><button class="toggle" onclick="mShareReport('copy')">Copy report</button></div>${email ? `<a class="toggle" style="display:block;text-align:center;text-decoration:none" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('A small Lockin progress update')}&body=${encodeURIComponent(mReportText())}">Email ${mEsc(mCircle.name || 'my person')} ↗</a>` : ''}${phone ? `<a class="toggle" style="display:block;text-align:center;margin-top:8px;text-decoration:none" href="sms:${encodeURIComponent(phone)}?body=${encodeURIComponent(mReportText())}">Text ${mEsc(mCircle.name || 'my person')} ↗</a>` : ''}<button class="toggle" style="width:100%;margin-top:10px" onclick="mEnableNotifications('circle')">${mCircle.nudges ? '✓ Daily share reminder enabled' : 'Remind me to share this report'}</button><p class="morrow-footnote">The reminder nudges you; it does not message your person automatically. Notifications require permission and Lockin to stay open and visible.</p></div><div class="morrow-banner"><strong>Healthy accountability</strong><p>Ask what kind of support feels helpful to you. You can edit or remove this contact at any time; details stay on this device.</p></div>`,
   );
 }
 function mSaveCircle() {
@@ -673,7 +673,7 @@ function mReportText() {
     mins = sessions
       .filter((x) => mDateISO(new Date(x.date)) === today)
       .reduce((a, x) => a + (Number(x.minutes) || 0), 0);
-  let s = `A small Morrow check-in: I marked ${done.size} of ${tasks.length} current steps complete and logged ${mins} focus minutes today. I’m taking the day at my pace.`;
+  let s = `A small Lockin check-in: I marked ${done.size} of ${tasks.length} current steps complete and logged ${mins} focus minutes today. I’m taking the day at my pace.`;
   if (mCircle.includeTask) {
     const next = tasks.find((t) => !done.has(t.id));
     if (next) s += ` My next step is: ${next.name}.`;
@@ -691,7 +691,7 @@ async function mShareReport(mode) {
   }
   if (mode === 'share' && navigator.share) {
     try {
-      await navigator.share({ title: 'A Morrow progress check-in', text });
+      await navigator.share({ title: 'A Lockin progress check-in', text });
       return;
     } catch (e) {}
   }
@@ -718,7 +718,7 @@ function mCareHTML() {
   return mPage(
     'Care & safety',
     'Human support should be easy to reach. This preview is not a crisis service.',
-    `<div class="morrow-safe"><strong>If you may be in immediate danger</strong><p>Call your local emergency number now, go to the nearest emergency department, or ask a trusted person to stay with you. Do not wait for an app response.</p></div><div class="morrow-plan morrow-fields"><div class="eyetag">YOUR OWN TRUSTED CONTACT</div><label for="mEmergencyName">Person you choose</label><input id="mEmergencyName" class="morrow-field" maxlength="48" value="${mEsc(mCare.name || '')}" placeholder="Name"><label for="mEmergencyPhone">Their phone number</label><input id="mEmergencyPhone" class="morrow-field" type="tel" value="${mEsc(mCare.phone || '')}" placeholder="Include country code"><label for="mClinician">My clinician / clinic <span class="small">(optional)</span></label><input id="mClinician" class="morrow-field" maxlength="70" value="${mEsc(mCare.clinician || '')}" placeholder="Name or service"><label for="mClinicianPhone">Clinic phone <span class="small">(optional)</span></label><input id="mClinicianPhone" class="morrow-field" type="tel" value="${mEsc(mCare.clinicianPhone || '')}" placeholder="Phone number"><button class="primary-wide" style="width:100%;margin-top:9px" onclick="mSaveCare()">Save my care contacts</button>${mCare.phone ? `<a class="toggle" style="display:block;text-align:center;margin-top:9px;text-decoration:none" href="tel:${encodeURIComponent(mCare.phone)}">Call ${mEsc(mCare.name || 'my trusted person')} ↗</a>` : ''}${mCare.clinicianPhone ? `<a class="toggle" style="display:block;text-align:center;margin-top:8px;text-decoration:none" href="tel:${encodeURIComponent(mCare.clinicianPhone)}">Call my clinic ↗</a>` : ''}</div><div class="morrow-plan"><h3>Find a licensed professional</h3><p>Search and verify local ADHD or mental health clinicians yourself. Morrow does not have a psychiatrist network, book appointments, or collect consultation fees in this preview.</p><a class="primary-wide" style="display:block;text-align:center;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=ADHD+psychiatrist+near+me" target="_blank" rel="noopener">Search for care near me ↗</a><p class="morrow-footnote">Check the professional’s license, location, fees, privacy terms, and emergency coverage directly before booking.</p></div><div class="morrow-plan"><h3>Find emotional support in your country</h3><p>Choose your location and situation to see services maintained by local helpline organizations.</p><a class="primary-wide" style="display:block;text-align:center;text-decoration:none" href="https://findahelpline.com/" target="_blank" rel="noopener">Open Find A Helpline ↗</a></div><p class="morrow-footnote">Contact details are kept in this browser’s local storage without encryption. Avoid saving sensitive information on a shared device.</p>`,
+    `<div class="morrow-safe"><strong>If you may be in immediate danger</strong><p>Call your local emergency number now, go to the nearest emergency department, or ask a trusted person to stay with you. Do not wait for an app response.</p></div><div class="morrow-plan morrow-fields"><div class="eyetag">YOUR OWN TRUSTED CONTACT</div><label for="mEmergencyName">Person you choose</label><input id="mEmergencyName" class="morrow-field" maxlength="48" value="${mEsc(mCare.name || '')}" placeholder="Name"><label for="mEmergencyPhone">Their phone number</label><input id="mEmergencyPhone" class="morrow-field" type="tel" value="${mEsc(mCare.phone || '')}" placeholder="Include country code"><label for="mClinician">My clinician / clinic <span class="small">(optional)</span></label><input id="mClinician" class="morrow-field" maxlength="70" value="${mEsc(mCare.clinician || '')}" placeholder="Name or service"><label for="mClinicianPhone">Clinic phone <span class="small">(optional)</span></label><input id="mClinicianPhone" class="morrow-field" type="tel" value="${mEsc(mCare.clinicianPhone || '')}" placeholder="Phone number"><button class="primary-wide" style="width:100%;margin-top:9px" onclick="mSaveCare()">Save my care contacts</button>${mCare.phone ? `<a class="toggle" style="display:block;text-align:center;margin-top:9px;text-decoration:none" href="tel:${encodeURIComponent(mCare.phone)}">Call ${mEsc(mCare.name || 'my trusted person')} ↗</a>` : ''}${mCare.clinicianPhone ? `<a class="toggle" style="display:block;text-align:center;margin-top:8px;text-decoration:none" href="tel:${encodeURIComponent(mCare.clinicianPhone)}">Call my clinic ↗</a>` : ''}</div><div class="morrow-plan"><h3>Find a licensed professional</h3><p>Search and verify local ADHD or mental health clinicians yourself. Lockin does not have a psychiatrist network, book appointments, or collect consultation fees in this preview.</p><a class="primary-wide" style="display:block;text-align:center;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=ADHD+psychiatrist+near+me" target="_blank" rel="noopener">Search for care near me ↗</a><p class="morrow-footnote">Check the professional’s license, location, fees, privacy terms, and emergency coverage directly before booking.</p></div><div class="morrow-plan"><h3>Find emotional support in your country</h3><p>Choose your location and situation to see services maintained by local helpline organizations.</p><a class="primary-wide" style="display:block;text-align:center;text-decoration:none" href="https://findahelpline.com/" target="_blank" rel="noopener">Open Find A Helpline ↗</a></div><p class="morrow-footnote">Contact details are kept in this browser’s local storage without encryption. Avoid saving sensitive information on a shared device.</p>`,
   );
 }
 function mSaveCare() {
@@ -784,7 +784,7 @@ function mFocusHTML() {
       .map((x) => `<option ${x === mFocusMethod ? 'selected' : ''}>${x}</option>`)
       .join(
         '',
-      )}</select><button class="toggle" onclick="mStartBreak()">Start a ${method.rest}-minute reset</button><button class="toggle" style="margin-left:6px" onclick="mToggleFocusLock()">${mFocusLocked ? 'Unlock Morrow' : 'Enter app focus lock'}</button></div><div class="morrow-voice"><div class="row"><div><div class="eyetag">FOCUS VOICE</div><div class="meta">Uses voices available on this device; no voice recording is uploaded.</div></div><span class="lime">♫</span></div><select class="morrow-field" id="mVoiceSelect" onchange="mChooseVoice(this.value)"><option value="">Device default voice</option>${options}</select><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${mVoicePrompts ? 'checked' : ''} onchange="mToggleVoicePrompts(this.checked)">Speak a short cue at the start and end</label><button class="toggle" style="margin-top:8px" onclick="mPreviewVoice()">Preview focus voice</button><p class="morrow-footnote">Voice availability and sound vary by browser and operating system. Install additional system voices in device settings where supported.</p></div>${typeof soundControls === 'function' ? soundControls() : ''}<div class="morrow-banner"><strong>Lock-in stays gentle</strong><p>App focus lock hides Morrow navigation only. It cannot block other apps or enable system Do Not Disturb.</p></div>`,
+      )}</select><button class="toggle" onclick="mStartBreak()">Start a ${method.rest}-minute reset</button><button class="toggle" style="margin-left:6px" onclick="mToggleFocusLock()">${mFocusLocked ? 'Unlock Lockin' : 'Enter app focus lock'}</button></div><div class="morrow-voice"><div class="row"><div><div class="eyetag">FOCUS VOICE</div><div class="meta">Uses voices available on this device; no voice recording is uploaded.</div></div><span class="lime">♫</span></div><select class="morrow-field" id="mVoiceSelect" onchange="mChooseVoice(this.value)"><option value="">Device default voice</option>${options}</select><label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${mVoicePrompts ? 'checked' : ''} onchange="mToggleVoicePrompts(this.checked)">Speak a short cue at the start and end</label><button class="toggle" style="margin-top:8px" onclick="mPreviewVoice()">Preview focus voice</button><p class="morrow-footnote">Voice availability and sound vary by browser and operating system. Install additional system voices in device settings where supported.</p></div>${typeof soundControls === 'function' ? soundControls() : ''}<div class="morrow-banner"><strong>Lock-in stays gentle</strong><p>App focus lock hides Lockin navigation only. It cannot block other apps or enable system Do Not Disturb.</p></div>`,
   );
 }
 function mSetFocusMethod(x) {
@@ -874,7 +874,7 @@ resetTimer = function () {
 };
 function mAIHTML() {
   return mPage(
-    'Morrow planning guide',
+    'Lockin planning guide',
     'A private, simple starter here. Optional ChatGPT handoff is manual and user-controlled.',
     `<div class="morrow-plan"><div class="eyetag">A GENTLE START</div><h3>What do you want to begin?</h3><p>Describe only the task. The local helper breaks it into three small actions without sending it anywhere.</p><input id="planInput" class="morrow-field" maxlength="180" placeholder="e.g. Review one USMLE topic"><button class="primary-wide" onclick="createPlan()">Make a small-step plan</button><div id="planOutput"></div></div><div class="morrow-plan"><h3>Continue in ChatGPT, if you choose</h3><p>This copies only the task text you typed and opens ChatGPT. Review it before you paste. No health profile, medication, or accountability details are included.</p><button class="toggle" onclick="mOpenChatGPT()">Copy task prompt & open ChatGPT ↗</button><textarea id="mChatPrompt" class="morrow-field" style="height:82px;margin-top:10px" readonly aria-label="Prompt to copy"></textarea><p class="morrow-footnote">The ChatGPT website may require sign-in. Using a consumer ChatGPT Free plan in an app is not the same as an app API; API usage has separate billing. This prototype does not embed an API key.</p></div><div class="morrow-grid">${mActionCard('◷', 'Choose a focus method', 'Pomodoro, short sprint, or deep work.', 'Focus')}${mActionCard('▤', 'Plan tomorrow', 'Leave buffer for the unexpected.', 'Tomorrow')}</div>`,
   );
@@ -1011,7 +1011,7 @@ function mCheckReminders() {
   const cues = [];
   if (mSleep.alerts) {
     if (hm === mSleepCueBed() && mReminderSent.sleep !== today)
-      cues.push(['sleep', 'Your chosen wind-down cue', 'A reminder you set in Morrow.']);
+      cues.push(['sleep', 'Your chosen wind-down cue', 'A reminder you set in Lockin.']);
     if (hm === (mSleep.wake || '07:00') && mReminderSent.wake !== today)
       cues.push(['wake', 'Your chosen wake reminder', 'Use your device alarm for a reliable wake-up.']);
   }
@@ -1068,7 +1068,7 @@ exportBackup = function () {
     reminderSent: mReminderSent,
     setupStep: mSetupStep,
   };
-  download(JSON.stringify(root, null, 2), 'morrow-backup.json', 'application/json');
+  download(JSON.stringify(root, null, 2), 'zarvora-lockin-backup.json', 'application/json');
   toast('Workspace backup downloaded to this device');
 };
 const mBaseRestore = restoreBackup;
@@ -1092,7 +1092,7 @@ restoreBackup = function (input) {
       };
       if (
         !confirm(
-          `Replace this browser’s Morrow data with this backup?\n\n${count.tasks} tasks · ${count.projects} projects · ${count.meds} medication reminders\n\nThe full file is validated before it is applied.`,
+          `Replace this browser’s Lockin data with this backup?\n\n${count.tasks} tasks · ${count.projects} projects · ${count.meds} medication reminders\n\nThe full file is validated before it is applied.`,
         )
       )
         return;
@@ -1168,9 +1168,9 @@ restoreBackup = function (input) {
       persist();
       mWrite();
       render();
-      toast('Morrow backup restored on this device');
+      toast('Lockin backup restored on this device');
     } catch (e) {
-      toast(e.message || 'That file is not a valid Morrow backup');
+      toast(e.message || 'That file is not a valid Lockin backup');
     }
   };
   reader.readAsText(file);

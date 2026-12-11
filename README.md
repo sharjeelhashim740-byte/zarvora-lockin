@@ -1,8 +1,8 @@
-# Morrow
+# Lockin
 
-**Focus & ADHD Companion · Powered by Zarvora**
+**Focus & ADHD Companion**
 
-Morrow is a local-first, responsive PWA prototype for capturing tasks, planning work or study, choosing a focus rhythm, and building routines that fit the day. It uses a calm obsidian-and-lime visual system and keeps the original app’s tasks, projects, timers, learning, safety, and planning tools.
+Lockin is a local-first, responsive PWA prototype for capturing tasks, planning work or study, choosing a focus rhythm, and building routines that fit the day. It uses a calm obsidian-and-lime visual system and keeps the original app’s tasks, projects, timers, learning, safety, and planning tools.
 
 This is a product prototype, not a medical device, native watch app, crisis service, or production subscription. Read [privacy and capability limits](#privacy-safety-and-browser-limits) before using it with sensitive information.
 
@@ -65,7 +65,7 @@ The screen set is still hosted by a compatibility runtime under `src/features/le
 
 ## Data, privacy, and migrations
 
-Morrow stores data in `localStorage` under versioned `morrow:v2:*` domain keys. On first launch, the migration reads the former `zarvora-v1` root plus `zarvora-*` and `zarvora:*` keys, writes a recovery copy, writes the new domains, and only then removes the old keys. Corrupt reads and storage failures show a recoverable warning instead of taking down the app.
+Lockin stores data in `localStorage` under versioned `morrow:v2:*` domain keys. On first launch, the migration reads the former `zarvora-v1` root plus `zarvora-*` and `zarvora:*` keys, writes a recovery copy, writes the new domains, and only then removes the old keys. Corrupt reads and storage failures show a recoverable warning instead of taking down the app.
 
 Data stays in the current browser profile. No account, analytics, tracking pixel, or third-party runtime request is included. Fonts and app assets are self-hosted. Nothing is sent unless the user deliberately shares, copies, exports, or opens an external link. Backups are JSON files and should be kept somewhere private.
 
@@ -73,19 +73,19 @@ Optional private protection encrypts medication labels, a clinician phone, and t
 
 ## Privacy, safety, and browser limits
 
-- Morrow offers organizational and learning prompts. It does not diagnose, treat, recommend medication, or advise on doses. **Your clinician’s directions come first.**
-- Medication and sleep reminders run only while Morrow is open and visible. They are not dependable alarms or background notifications. Use the alarm on your phone or watch for waking.
-- Focus Lock hides Morrow navigation only. A browser app cannot block other apps or toggle system Do Not Disturb.
+- Lockin offers organizational and learning prompts. It does not diagnose, treat, recommend medication, or advise on doses. **Your clinician’s directions come first.**
+- Medication and sleep reminders run only while Lockin is open and visible. They are not dependable alarms or background notifications. Use the alarm on your phone or watch for waking.
+- Focus Lock hides Lockin navigation only. A browser app cannot block other apps or toggle system Do Not Disturb.
 - The built-in soundscapes use the Web Audio API. Music-provider buttons open a search in Spotify, Apple Music, or YouTube Music; direct playback control needs a separately approved integration and sign-in.
 - Apple Health and Android Health Connect require a native app and separate health permissions. This prototype reads no health data and has no watch synchronization or haptics.
 - The local planner is not a live model. Its optional ChatGPT handoff copies task text for review; ChatGPT Free is a consumer web app, not an embeddable API. There is no API key in the app.
-- Sharing is user-initiated. Circle reports can be previewed, copied, or opened in share/email/SMS. Morrow never messages a contact on its own.
+- Sharing is user-initiated. Circle reports can be previewed, copied, or opened in share/email/SMS. Lockin never messages a contact on its own.
 - Care screens include user-initiated calls, a local provider search, and Find A Helpline. There is no clinician marketplace, crisis triage, appointment booking, or emergency dispatch. If in immediate danger, contact your local emergency number.
 - Free and Plus are preview tiers only. There is no checkout, subscription, or payment processor.
 
 ## Learning references
 
-The short tools are editable prompts, not treatment claims. Public health guidance describes external reminders, a single capture place, routines, visible time cues, and smaller task steps as options that some people find useful; fit varies by person. See [NHS ADHD strategies and support](https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/), [NHS guidance on adult ADHD](https://www.nhs.uk/conditions/adhd-adults/), and [ADHDadultUK video guides](https://www.adhdadult.uk/video-guides/). Morrow does not copy external videos into the product.
+The short tools are editable prompts, not treatment claims. Public health guidance describes external reminders, a single capture place, routines, visible time cues, and smaller task steps as options that some people find useful; fit varies by person. See [NHS ADHD strategies and support](https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/), [NHS guidance on adult ADHD](https://www.nhs.uk/conditions/adhd-adults/), and [ADHDadultUK video guides](https://www.adhdadult.uk/video-guides/). Lockin does not copy external videos into the product.
 
 ## Hosting notes
 

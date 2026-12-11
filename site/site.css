@@ -149,6 +149,10 @@ p {
     800 20px Manrope,
     sans-serif;
 }
+.brand b {
+  color: var(--lime);
+  font-weight: 800;
+}
 .links {
   display: flex;
   align-items: center;

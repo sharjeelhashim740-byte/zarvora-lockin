@@ -39,7 +39,7 @@ export function parseBackup(input) {
   }
 
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    throw new Error('The backup needs to be a Morrow data object.');
+    throw new Error('The backup needs to be a Lockin data object.');
   }
   if (!Array.isArray(data.tasks)) throw new Error('The backup does not contain a task list.');
   if (data.tasks.some((task) => !task || typeof task !== 'object' || Array.isArray(task))) {

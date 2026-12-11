@@ -40,7 +40,7 @@ import {
 
 window.MorrowSecurity = { escapeHtml, parseBackup };
 window.MorrowBrand = BRAND;
-document.title = BRAND.name + ' — ' + BRAND.descriptor + ' · ' + BRAND.attribution;
+document.title = BRAND.name + ' — ' + BRAND.descriptor;
 window.MorrowStorage = {
   migrateLegacyStorage,
   readLegacyRoot,
@@ -73,7 +73,7 @@ function writePlan(plan) {
     localStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify(clean));
   } catch {
     window.dispatchEvent(
-      new CustomEvent('morrow:storage-warning', { detail: { message: 'Morrow could not save your plan choice.' } }),
+      new CustomEvent('morrow:storage-warning', { detail: { message: 'Lockin could not save your plan choice.' } }),
     );
   }
   return clean;

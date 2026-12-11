@@ -1,4 +1,4 @@
-// Morrow website: menu, price for the visitor's region, and device tabs.
+// Lockin website: menu, price for the visitor's region, and device tabs.
 // No tracking, no network requests.
 
 const menu = document.querySelector('.menu');

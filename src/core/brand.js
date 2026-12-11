@@ -1,7 +1,8 @@
 export const BRAND = Object.freeze({
-  name: 'Morrow',
+  name: 'Zarvora Lockin',
+  shortName: 'Lockin',
   descriptor: 'Focus & ADHD Companion',
-  attribution: 'Powered by Zarvora',
+  company: 'Zarvora',
   colors: Object.freeze({
     obsidian: '#10110d',
     surface: '#181a15',

@@ -79,7 +79,7 @@ export function migrateLegacyStorage() {
         JSON.stringify({ version: 1, savedAt: new Date().toISOString(), entries: legacyEntries }),
       );
     } catch {
-      dispatchWarning('Morrow could not create a migration backup. Your original data has not been changed.');
+      dispatchWarning('Lockin could not create a migration backup. Your original data has not been changed.');
       return { migrated: false, version: savedVersion, backupFailed: true };
     }
   }
@@ -93,7 +93,7 @@ export function migrateLegacyStorage() {
     legacyEntries.forEach(([key]) => localStorage.removeItem(key));
     return { migrated: true, version: SCHEMA_VERSION };
   } catch {
-    dispatchWarning('Morrow could not finish organizing saved data. Your original data remains available.');
+    dispatchWarning('Lockin could not finish organizing saved data. Your original data remains available.');
     return { migrated: false, version: savedVersion, writeFailed: true };
   }
 }
@@ -181,7 +181,7 @@ export async function enablePrivateVault(passcode, rootInput) {
       writeDomains(root);
     } catch {}
     throw new Error(
-      'Morrow could not safely save the protected data. Your private values remain available in this session.',
+      'Lockin could not safely save the protected data. Your private values remain available in this session.',
     );
   }
 }
@@ -197,7 +197,7 @@ export async function unlockPrivateVault(passcode) {
     privateDataCache = data;
     return data;
   } catch {
-    throw new Error('That passcode did not unlock your private Morrow details.');
+    throw new Error('That passcode did not unlock your private Lockin details.');
   }
 }
 
@@ -254,7 +254,7 @@ export function syncLegacyRoot(rootInput) {
             if (privateVaultKey === key) localStorage.setItem(PRIVATE_DATA_KEY, JSON.stringify(payload));
           })
           .catch(() =>
-            dispatchWarning('Morrow could not save protected details. Your current session still has them.'),
+            dispatchWarning('Lockin could not save protected details. Your current session still has them.'),
           );
       }
       writeDomains(safeRoot);
@@ -262,7 +262,7 @@ export function syncLegacyRoot(rootInput) {
     localStorage.setItem(STORAGE_PREFIX + 'schema', String(SCHEMA_VERSION));
     return true;
   } catch {
-    dispatchWarning('Morrow could not save this change. Free some device storage, then try again.');
+    dispatchWarning('Lockin could not save this change. Free some device storage, then try again.');
     return false;
   }
 }

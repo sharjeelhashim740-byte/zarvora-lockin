@@ -44,10 +44,10 @@ describe('plan state', () => {
   });
 
   it('ignores a stored preview on a public host', () => {
-    const stored = { tier: 'pro', source: 'preview', referralCode: 'MORROW-7KQ2XD' };
+    const stored = { tier: 'pro', source: 'preview', referralCode: 'LOCKIN-7KQ2XD' };
     expect(isPro(resolvePlan(stored, 'localhost'))).toBe(true);
     expect(isPro(resolvePlan(stored, 'morrow.app'))).toBe(false);
-    expect(resolvePlan(stored, 'morrow.app').referralCode).toBe('MORROW-7KQ2XD');
+    expect(resolvePlan(stored, 'morrow.app').referralCode).toBe('LOCKIN-7KQ2XD');
     expect(isPro(resolvePlan({ tier: 'pro', source: 'purchase' }, 'morrow.app'))).toBe(true);
   });
 });
@@ -78,22 +78,22 @@ describe('free limits', () => {
 
 describe('referral codes', () => {
   it('accepts tidy codes in any common shape', () => {
-    expect(normalizeReferralCode('morrow-7kq2xd')).toEqual({ ok: true, code: 'MORROW-7KQ2XD', reason: '' });
-    expect(normalizeReferralCode(' 7KQ2XD ').code).toBe('MORROW-7KQ2XD');
-    expect(normalizeReferralCode('MORROW7KQ2XD').code).toBe('MORROW-7KQ2XD');
+    expect(normalizeReferralCode('lockin-7kq2xd')).toEqual({ ok: true, code: 'LOCKIN-7KQ2XD', reason: '' });
+    expect(normalizeReferralCode(' 7KQ2XD ').code).toBe('LOCKIN-7KQ2XD');
+    expect(normalizeReferralCode('LOCKIN7KQ2XD').code).toBe('LOCKIN-7KQ2XD');
   });
 
   it('rejects empty, look-alike characters and unsafe input', () => {
     expect(normalizeReferralCode('').reason).toBe('empty');
-    expect(normalizeReferralCode('MORROW-0O1IL2').ok).toBe(false);
+    expect(normalizeReferralCode('LOCKIN-0O1IL2').ok).toBe(false);
     expect(normalizeReferralCode('<script>').ok).toBe(false);
-    expect(normalizeReferralCode('MORROW-ABC').ok).toBe(false);
+    expect(normalizeReferralCode('LOCKIN-ABC').ok).toBe(false);
   });
 
   it('drops a malformed stored code', () => {
     expect(normalizePlan({ referralCode: 'bad<code>' }).referralCode).toBe('');
-    expect(normalizePlan({ referralCode: 'morrow-7kq2xd', referralSavedAt: '2026-12-11' }).referralCode).toBe(
-      'MORROW-7KQ2XD',
+    expect(normalizePlan({ referralCode: 'lockin-7kq2xd', referralSavedAt: '2026-12-11' }).referralCode).toBe(
+      'LOCKIN-7KQ2XD',
     );
   });
 });

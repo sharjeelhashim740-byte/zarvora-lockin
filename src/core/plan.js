@@ -1,4 +1,4 @@
-// Morrow Free / Pro plan rules. Pure functions only, so every rule is unit-tested.
+// Lockin Free / Pro plan rules. Pure functions only, so every rule is unit-tested.
 //
 // Payments are not wired up yet: `tier` can only become 'pro' through a verified
 // purchase once the payment server exists (or a local-only preview on a dev host).
@@ -69,7 +69,7 @@ export function isProScreen(page) {
 }
 
 export function featureLabel(feature) {
-  return PRO_FEATURES[feature] || 'Morrow Pro';
+  return PRO_FEATURES[feature] || 'Lockin Pro';
 }
 
 // Pakistan is detected from the device's own settings only (no network lookup).
@@ -111,7 +111,7 @@ export function isPro(plan) {
   return normalizePlan(plan).tier === 'pro';
 }
 
-// Referral codes look like MORROW-7KQ2XD: 6 letters/digits without look-alikes
+// Referral codes look like LOCKIN-7KQ2XD: 6 letters/digits without look-alikes
 // (no 0/O, 1/I/L). The server checks a code is real; this only checks the shape.
 const REFERRAL_BODY = /^[A-HJ-KM-NP-Z2-9]{6}$/;
 export function normalizeReferralCode(input) {
@@ -120,9 +120,9 @@ export function normalizeReferralCode(input) {
     .toUpperCase()
     .replace(/\s+/g, '');
   if (!raw) return { ok: false, code: '', reason: 'empty' };
-  const body = raw.startsWith('MORROW-') ? raw.slice(7) : raw.replace(/^MORROW/, '');
+  const body = raw.startsWith('LOCKIN-') ? raw.slice(7) : raw.replace(/^LOCKIN/, '');
   if (!REFERRAL_BODY.test(body)) return { ok: false, code: '', reason: 'format' };
-  return { ok: true, code: 'MORROW-' + body, reason: '' };
+  return { ok: true, code: 'LOCKIN-' + body, reason: '' };
 }
 
 export function canAddTask(plan, openTaskCount) {

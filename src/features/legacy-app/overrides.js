@@ -117,7 +117,7 @@ mAIHTML = function () {
     'Turn a vague or heavy task into a first move, then build momentum from there.',
     '<div class="morrow-plan mPlanner">' +
       '<div class="eyetag">LOCAL TASK PLANNER</div><h3>What are you trying to get done?</h3>' +
-      '<p>Describe one task. Morrow will shape the first three actions around the kind of work and what is making it hard to start.</p>' +
+      '<p>Describe one task. Lockin will shape the first three actions around the kind of work and what is making it hard to start.</p>' +
       '<label class="small" for="planInput">Task to make easier to start</label><input id="planInput" class="morrow-field" maxlength="180" placeholder="e.g. Review renal physiology for my exam" value="' +
       mEsc(mPlanDraft ? mPlanDraft.title : '') +
       '" onkeydown="if(event.key===\'Enter\')createPlan()">' +
@@ -357,7 +357,7 @@ function mFocusSessionMarkup(task, locked) {
       <div class="m-focus-actions"><button class="control primary" onclick="mFocusStartOrResume()">${startLabel}</button>${locked ? '' : '<button class="control m-focus-lock-button" onclick="mToggleFocusLock()">Lock in</button>'}</div>
     </div>
     <div class="m-focus-task-card"><div><span class="eyetag">YOUR ONE THING</span><h2>${task ? mEsc(task.name) : 'An open focus block'}</h2><p>${task ? mEsc(task.meta || task.tag || 'Stay with this one step.') : 'No task is selected. Choose one simple action, or begin with a blank page.'}</p></div><div class="m-focus-task-actions">${task ? `<button class="m-focus-complete" onclick="toggle('${mEsc(task.id)}')">✓ I finished this step</button>` : ''}<button class="m-focus-park" onclick="openModal()">＋ Park a thought</button></div></div>
-    ${locked ? '<p class="m-focus-lock-note">Morrow stays on this screen. Device Do Not Disturb is controlled in your device settings.</p>' : ''}
+    ${locked ? '<p class="m-focus-lock-note">Lockin stays on this screen. Device Do Not Disturb is controlled in your device settings.</p>' : ''}
   </section>`;
 }
 

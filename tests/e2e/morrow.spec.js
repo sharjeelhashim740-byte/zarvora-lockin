@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const v1Fixture = {
-  tasks: [{ id: 'legacy-task', name: 'Legacy study task', meta: 'Saved before Morrow', tag: 'Study' }],
+  tasks: [{ id: 'legacy-task', name: 'Legacy study task', meta: 'Saved before Lockin', tag: 'Study' }],
   done: [],
   meds: [],
   projects: ['Exam prep'],
@@ -56,7 +56,7 @@ async function finishSetup(page, theme = 'dark', { pro = true } = {}) {
   await page.getByLabel('Choose your screen atmosphere').selectOption(theme);
   await page.getByLabel('Sound when a focus session starts').selectOption('brown');
   await page.getByRole('button', { name: 'Start with one small step' }).click();
-  await expect(page.getByText('MORROW · POWERED BY ZARVORA')).toBeVisible();
+  await expect(page.getByText('ZARVORA LOCKIN')).toBeVisible();
   // Feature tests run with the local Pro preview (allowed on 127.0.0.1 only).
   if (pro) await page.evaluate(() => window.MorrowPlan.setPreview(true));
 }
@@ -216,7 +216,7 @@ test('user text stays text, CSP is clean, and the app makes no external requests
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify({ tasks: [{ id: 'import-xss', name: payload }] })),
   });
-  await expect(page.getByText('Morrow backup restored on this device')).toBeVisible();
+  await expect(page.getByText('Lockin backup restored on this device')).toBeVisible();
   await page.evaluate(() => window.go('Tasks'));
   await expect(page.getByText(payload, { exact: true })).toBeVisible();
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
@@ -249,7 +249,7 @@ test('export and validated import round trip preserves workspace data', async ({
     mimeType: 'application/json',
     buffer: Buffer.from(content),
   });
-  await expect(page.getByText('Morrow backup restored on this device')).toBeVisible();
+  await expect(page.getByText('Lockin backup restored on this device')).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('morrow:v2:profile')).morrow.profile.name)).toBe(
     'Alex',
   );
@@ -310,7 +310,7 @@ test.describe('free plan', () => {
     const sheet = page.locator('#proModal');
     await page.evaluate(() => window.go('Course'));
     await expect(sheet).toHaveClass(/show/);
-    await expect(sheet).toContainText('The 30-lesson course is part of Morrow Pro.');
+    await expect(sheet).toContainText('The 30-lesson course is part of Lockin Pro.');
     await expect(sheet).toContainText('Rs 230 / month');
     await page.keyboard.press('Escape');
     await expect(sheet).not.toHaveClass(/show/);
@@ -341,9 +341,9 @@ test.describe('free plan', () => {
     await page.getByLabel('Referral code').fill('not a code');
     await page.getByRole('button', { name: 'Apply' }).click();
     await expect(page.locator('#toast')).toContainText('does not look right');
-    await page.getByLabel('Referral code').fill('morrow-7kq2xd');
+    await page.getByLabel('Referral code').fill('lockin-7kq2xd');
     await page.getByRole('button', { name: 'Apply' }).click();
-    await expect(page.locator('.m-referral-saved')).toContainText('MORROW-7KQ2XD');
+    await expect(page.locator('.m-referral-saved')).toContainText('LOCKIN-7KQ2XD');
     await expect(page.locator('#mAccountEmail')).toBeDisabled();
   });
 });

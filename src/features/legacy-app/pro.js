@@ -1,4 +1,4 @@
-// Morrow Free / Pro layer for the legacy screens.
+// Lockin Free / Pro layer for the legacy screens.
 // Rules live in src/core/plan.js (window.MorrowPlan); this file only applies them:
 // it routes Pro screens to the upgrade sheet, enforces Free limits at the point of
 // action, and renders the Pro and Account screens. Safety, data export and
@@ -15,8 +15,8 @@ function mProSheetHTML(feature, reason) {
       ? `Free holds ${mPlan.FREE_LIMITS.openTasks} open tasks. Your thought is still in the box. Finish a task, or go Pro for unlimited tasks.`
       : reason === 'meds'
         ? `Free includes ${mPlan.FREE_LIMITS.medicationReminders} medication reminder. Pro lets you add more.`
-        : `${label} is part of Morrow Pro.`;
-  return `<div class="row"><b id="proHeading">Morrow Pro</b><button class="circle" aria-label="Close" onclick="mProClose()">×</button></div>
+        : `${label} is part of Lockin Pro.`;
+  return `<div class="row"><b id="proHeading">Lockin Pro</b><button class="circle" aria-label="Close" onclick="mProClose()">×</button></div>
     <p class="m-pro-lead">${lead}</p>
     <ul class="m-pro-list">
       <li>Unlimited tasks and projects</li>
@@ -25,7 +25,7 @@ function mProSheetHTML(feature, reason) {
       <li>Next-day planner, routines, sleep rhythm and focus history</li>
     </ul>
     <p class="m-pro-price"><strong>${mEsc(mPlan.priceLine)}</strong><span>Cancel anytime</span></p>
-    <button class="primary-wide m-pro-cta" onclick="mProClose(); go('Membership')">See Morrow Pro</button>
+    <button class="primary-wide m-pro-cta" onclick="mProClose(); go('Membership')">See Lockin Pro</button>
     <button class="toggle m-pro-later" onclick="mProClose()">Not now</button>`;
 }
 
@@ -214,7 +214,7 @@ function mProSaveReferral() {
     toast(
       result.reason === 'empty'
         ? 'Type the code your friend shared'
-        : 'That code does not look right. It looks like MORROW-7KQ2XD.',
+        : 'That code does not look right. It looks like LOCKIN-7KQ2XD.',
     );
     return;
   }
@@ -232,24 +232,24 @@ function mReferralBlock() {
   const plan = mPlan.read();
   const saved = plan.referralCode
     ? `<div class="m-referral-saved" role="status"><span class="eyetag">CODE SAVED</span><strong>${mEsc(plan.referralCode)}</strong><p>Your first month of Pro is discounted when you upgrade.</p><button class="toggle" onclick="mProClearReferral()">Remove code</button></div>`
-    : `<label class="small" for="mReferralInput">Referral code</label><div class="m-referral-row"><input class="morrow-field" id="mReferralInput" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MORROW-7KQ2XD" onkeydown="if (event.key === 'Enter') mProSaveReferral()"><button class="toggle" onclick="mProSaveReferral()">Apply</button></div>`;
-  return `<div class="morrow-plan m-referral"><div class="eyetag">HAVE A REFERRAL CODE?</div><h3>Get your first month discounted</h3><p>A friend who uses Morrow can share their code with you.</p>${saved}</div>`;
+    : `<label class="small" for="mReferralInput">Referral code</label><div class="m-referral-row"><input class="morrow-field" id="mReferralInput" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="LOCKIN-7KQ2XD" onkeydown="if (event.key === 'Enter') mProSaveReferral()"><button class="toggle" onclick="mProSaveReferral()">Apply</button></div>`;
+  return `<div class="morrow-plan m-referral"><div class="eyetag">HAVE A REFERRAL CODE?</div><h3>Get your first month discounted</h3><p>A friend who uses Lockin can share their code with you.</p>${saved}</div>`;
 }
 
 function mMembershipHTML() {
   const pro = mPlan.isPro();
   const plan = mPlan.read();
   const status = pro
-    ? `<div class="m-pro-status"><span class="eyetag">YOUR PLAN</span><strong>Morrow Pro${plan.source === 'preview' ? ' · preview on this device' : ''}</strong></div>`
+    ? `<div class="m-pro-status"><span class="eyetag">YOUR PLAN</span><strong>Lockin Pro${plan.source === 'preview' ? ' · preview on this device' : ''}</strong></div>`
     : `<div class="m-pro-status"><span class="eyetag">YOUR PLAN</span><strong>Free</strong></div>`;
   const preview = mPlan.previewAllowed
     ? `<button class="toggle m-pro-preview" onclick="mProTogglePreview()">${pro ? 'Developer: switch back to Free' : 'Developer: preview Pro on this device'}</button>`
     : '';
   return mPage(
-    'Morrow Pro',
-    'Everything Morrow can do, for less than a cup of tea a month.',
+    'Lockin Pro',
+    'Everything Lockin can do, for less than a cup of tea a month.',
     `${status}
-    <div class="morrow-plan m-pro-hero"><div class="eyetag">MORROW PRO</div><p class="m-pro-big">${mEsc(mPlan.price.label)}<span>/ ${mEsc(mPlan.BILLING_PERIOD)}</span></p><p>Unlimited tasks, every focus rhythm and sound, the 30-lesson course, Daily Lift, planners, routines and history.</p>${pro ? '' : `<button class="primary-wide m-pro-cta" onclick="mProCheckout()">Go Pro · ${mEsc(mPlan.priceLine)}</button><p class="morrow-footnote">Payments are opening soon. You will not be charged today. Cancel anytime once billing starts.</p>`}</div>
+    <div class="morrow-plan m-pro-hero"><div class="eyetag">LOCKIN PRO</div><p class="m-pro-big">${mEsc(mPlan.price.label)}<span>/ ${mEsc(mPlan.BILLING_PERIOD)}</span></p><p>Unlimited tasks, every focus rhythm and sound, the 30-lesson course, Daily Lift, planners, routines and history.</p>${pro ? '' : `<button class="primary-wide m-pro-cta" onclick="mProCheckout()">Go Pro · ${mEsc(mPlan.priceLine)}</button><p class="morrow-footnote">Payments are opening soon. You will not be charged today. Cancel anytime once billing starts.</p>`}</div>
     <div class="m-pro-compare">
       <div class="morrow-plan"><div class="eyetag">FREE</div><ul class="m-pro-list"><li>Quick capture</li><li>Up to ${mPlan.FREE_LIMITS.openTasks} open tasks</li><li>15-minute focus timer</li><li>${mPlan.FREE_LIMITS.medicationReminders} medication reminder</li></ul></div>
       <div class="morrow-plan m-pro-col"><div class="eyetag">PRO</div><ul class="m-pro-list"><li>Unlimited tasks and projects</li><li>All focus rhythms, sounds, voice and Focus Lock</li><li>Course, Daily Lift and planner</li><li>Routines, sleep, circle and history</li><li>Visual atmospheres</li></ul></div>
@@ -265,13 +265,13 @@ function mAccountHTML() {
   return mPage(
     'Your account',
     'Accounts open together with Pro payments.',
-    `<div class="morrow-plan m-account"><div class="eyetag">SIGN IN</div><h3>Keep Pro on all your devices</h3><p>Morrow works without an account. You will only need one to buy Pro and use it on more than one device.</p>
+    `<div class="morrow-plan m-account"><div class="eyetag">SIGN IN</div><h3>Keep Pro on all your devices</h3><p>Lockin works without an account. You will only need one to buy Pro and use it on more than one device.</p>
       <label class="small" for="mAccountEmail">Email</label><input class="morrow-field" id="mAccountEmail" type="email" autocomplete="email" disabled placeholder="you@example.com">
       <label class="small" for="mAccountPassword">Password</label><input class="morrow-field" id="mAccountPassword" type="password" autocomplete="current-password" disabled>
       <div class="m-account-actions"><button class="primary-wide" disabled>Sign in</button><button class="toggle" disabled>Create account</button></div>
       <p class="morrow-footnote">Sign-in is not open yet. Nothing you type here is sent anywhere.</p></div>
     ${mReferralBlock()}
     <div class="morrow-plan"><div class="eyetag">INVITE FRIENDS</div><h3>Your own referral code</h3><p>Once you have an account, you get a code to share. Friends who use it get their first month of Pro discounted.</p></div>
-    <button class="toggle m-pro-account" onclick="go('Membership')">See Morrow Pro</button>`,
+    <button class="toggle m-pro-account" onclick="go('Membership')">See Lockin Pro</button>`,
   );
 }
