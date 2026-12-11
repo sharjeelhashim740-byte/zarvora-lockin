@@ -2554,7 +2554,17 @@ function mFocusProgressPercent() {
   return Math.max(0, Math.min(100, Math.round(((total - remaining) / total) * 100)));
 }
 
+// "Sam, choose one…" rather than "Sam, Choose one…" (keeps a leading "I" capital).
+function mNameCase(text) {
+  const prefix = mProfile.name ? `${mProfile.name}, ` : '';
+  if (!prefix || !text.startsWith(prefix)) return text;
+  const rest = text.slice(prefix.length);
+  return /^I\b/.test(rest) ? text : prefix + rest.charAt(0).toLowerCase() + rest.slice(1);
+}
 function mFocusCoachCue() {
+  return mNameCase(mFocusCoachCueText());
+}
+function mFocusCoachCueText() {
   const name = mProfile.name ? `${mProfile.name}, ` : '';
   const motivation = String(mProfile.motivation || '').trim();
   const task = mFocusTask();
@@ -2609,7 +2619,9 @@ function mUpdateFocusCoachDisplay() {
 
 function mFocusAnchor() {
   const name = mProfile.name ? `${mProfile.name}, ` : '';
-  mFocusAnchorCue = `${name}No guilt. Noticing the drift is your return. Choose one visible action and continue gently.`;
+  mFocusAnchorCue = mNameCase(
+    `${name}No guilt. Noticing the drift is your return. Choose one visible action and continue gently.`,
+  );
   mFocusAnchorUntil = Date.now() + 45000;
   mUpdateFocusCoachDisplay();
   if (mVoicePrompts) mSpeak('You noticed the drift. That is your return. Choose one small action.');
