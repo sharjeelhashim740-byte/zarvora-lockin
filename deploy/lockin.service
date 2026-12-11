@@ -1,0 +1,35 @@
+# systemd service: starts Lockin at boot and restarts it if it ever stops.
+# Installed to /etc/systemd/system/lockin.service by setup-server.sh.
+[Unit]
+Description=Zarvora Lockin server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lockin
+Group=lockin
+WorkingDirectory=/opt/lockin/current
+EnvironmentFile=/etc/lockin/lockin.env
+ExecStart=/opt/lockin/node/bin/node server/index.mjs
+Restart=always
+RestartSec=3
+
+# Hardening: the app can only write to its data folder.
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/lockin
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

@@ -222,3 +222,20 @@ describe('rate limiter', () => {
     expect(await hashPassword('same-password')).not.toBe(await hashPassword('same-password'));
   });
 });
+
+describe('behind the HTTPS proxy', () => {
+  it('rate-limits each visitor by their real address, not the proxy', async () => {
+    await new Promise((resolve) => ctx.server.close(resolve));
+    await start({ trustProxy: true });
+    const attempt = (ip) =>
+      call('/api/login', {
+        method: 'POST',
+        headers: { 'X-Forwarded-For': `9.9.9.9, ${ip}` },
+        body: { email: `x${Math.random()}@example.com`, password: 'nope-nope' },
+      });
+    const busy = [];
+    for (let index = 0; index < 21; index += 1) busy.push((await attempt('203.0.113.7')).status);
+    expect(busy).toContain(429);
+    expect((await attempt('198.51.100.2')).status).toBe(401); // a different visitor is unaffected
+  });
+});

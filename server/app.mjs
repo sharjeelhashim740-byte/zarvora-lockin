@@ -52,6 +52,7 @@ export function createLockinServer({
   allowedOrigins = [],
   paymentProvider = null,
   publicUrl = '',
+  trustProxy = false,
   now = () => Date.now(),
 } = {}) {
   if (paymentProvider?.name === 'sandbox' && secureCookies) {
@@ -335,7 +336,16 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
     }
   }
 
+  // Behind Caddy every request comes from 127.0.0.1; Caddy appends the real address to
+  // X-Forwarded-For, so the last entry is the one we can trust (earlier ones are client-supplied).
   function clientIp(req) {
+    if (trustProxy) {
+      const forwarded = String(req.headers['x-forwarded-for'] || '')
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean);
+      if (forwarded.length) return forwarded[forwarded.length - 1];
+    }
     return req.socket.remoteAddress || 'unknown';
   }
 

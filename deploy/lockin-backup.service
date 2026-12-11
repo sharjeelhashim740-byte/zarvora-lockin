@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up the Zarvora Lockin database
+
+[Service]
+Type=oneshot
+User=lockin
+Group=lockin
+ExecStart=/opt/lockin/backup.sh

@@ -4,6 +4,7 @@
 // of extra origins allowed to POST (normally empty: the site and API share one origin).
 // PAYMENTS_PROVIDER=sandbox turns on the local test checkout (refused when COOKIE_SECURE=1).
 // PUBLIC_URL (e.g. https://lockin.example) is used to build payment return links.
+// TRUST_PROXY=1 when running behind Caddy, so rate limits see each visitor's real address.
 import { createLockinServer } from './app.mjs';
 import { loadEnvFile } from './env.mjs';
 import { createSandboxProvider } from './providers/sandbox.mjs';
@@ -28,6 +29,7 @@ const { server } = createLockinServer({
   allowedOrigins: (process.env.ALLOWED_ORIGINS || '').split(',').filter(Boolean),
   paymentProvider: pickProvider(process.env.PAYMENTS_PROVIDER || ''),
   publicUrl: process.env.PUBLIC_URL || '',
+  trustProxy: process.env.TRUST_PROXY === '1',
 });
 server.listen(port, host, () => console.log(`Zarvora Lockin server on http://${host}:${port}`));
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.close(() => process.exit(0)));
