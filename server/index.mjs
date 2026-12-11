@@ -5,8 +5,20 @@
 // PAYMENTS_PROVIDER=sandbox turns on the local test checkout (refused when COOKIE_SECURE=1).
 // PUBLIC_URL (e.g. https://lockin.example) is used to build payment return links.
 import { createLockinServer } from './app.mjs';
+import { loadEnvFile } from './env.mjs';
 import { createSandboxProvider } from './providers/sandbox.mjs';
 
+loadEnvFile(); // private keys from .env.local, if present
+
+function pickProvider(name) {
+  if (!name) return null;
+  if (name === 'sandbox') return createSandboxProvider();
+  if (name === 'payfast') {
+    // Built from PayFast's merchant integration guide once the merchant account is approved.
+    throw new Error('The PayFast adapter is not built yet: it needs the PayFast merchant integration guide.');
+  }
+  throw new Error(`Unknown PAYMENTS_PROVIDER "${name}". Use sandbox or payfast.`);
+}
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || '127.0.0.1';
 const { server } = createLockinServer({
@@ -14,7 +26,7 @@ const { server } = createLockinServer({
   staticDir: process.env.STATIC_DIR || 'site-dist',
   secureCookies: process.env.COOKIE_SECURE === '1',
   allowedOrigins: (process.env.ALLOWED_ORIGINS || '').split(',').filter(Boolean),
-  paymentProvider: process.env.PAYMENTS_PROVIDER === 'sandbox' ? createSandboxProvider() : null,
+  paymentProvider: pickProvider(process.env.PAYMENTS_PROVIDER || ''),
   publicUrl: process.env.PUBLIC_URL || '',
 });
 server.listen(port, host, () => console.log(`Zarvora Lockin server on http://${host}:${port}`));

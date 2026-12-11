@@ -87,6 +87,9 @@ export function createLockinServer({
     ),
   };
 
+  const CSP =
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; worker-src 'self'; manifest-src 'self'";
+
   function securityHeaders(res) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     // same-origin (not no-referrer): browsers then send a real Origin on same-site form posts.
@@ -94,10 +97,7 @@ export function createLockinServer({
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
-    res.setHeader(
-      'Content-Security-Policy',
-      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; worker-src 'self'; manifest-src 'self'",
-    );
+    res.setHeader('Content-Security-Policy', CSP);
     if (secureCookies) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
 
@@ -186,12 +186,15 @@ export function createLockinServer({
       returnPath: safeReturnPath(body.returnPath),
     });
     if (!order) throw new HttpError(400, 'Choose 1, 3 or 12 months.');
-    const { redirectUrl } = await paymentProvider.createCheckout({ order, baseUrl: baseUrl(req) });
+    const redirectUrl =
+      paymentProvider.kind === 'form'
+        ? `${baseUrl(req)}/api/payments/go?order=${encodeURIComponent(order.id)}`
+        : (await paymentProvider.createCheckout({ order, baseUrl: baseUrl(req) })).redirectUrl;
     json(res, 201, { order: orderView(order), redirectUrl });
   }
 
   function returnLocation(req, order) {
-    const status = order.status === 'paid' ? 'paid' : 'cancelled';
+    const status = order.status === 'paid' ? 'paid' : order.status === 'pending' ? 'pending' : 'cancelled';
     return `${baseUrl(req)}${order.return_path}?payment=${status}&order=${encodeURIComponent(order.id)}`;
   }
 
@@ -200,7 +203,7 @@ export function createLockinServer({
     const raw = await readRaw(req, 64 * 1024);
     let event = null;
     try {
-      event = paymentProvider.verifyWebhook({ raw, headers: req.headers });
+      event = await paymentProvider.verifyWebhook({ raw, headers: req.headers });
     } catch {
       event = null;
     }
@@ -211,6 +214,68 @@ export function createLockinServer({
       throw new HttpError(400, 'Order could not be confirmed.');
     }
     json(res, 200, { received: true });
+  }
+
+  // Gateways such as PayFast need the buyer's browser to POST a form to them. This page holds
+  // that form; a small same-origin script submits it, and the button works without scripts.
+  async function formHandoff(req, res, user) {
+    const order = payments.getOrder(new URL(req.url, 'http://localhost').searchParams.get('order'));
+    if (!user || !order || order.user_id !== user.id) throw new HttpError(404, 'Not found.');
+    if (order.status !== 'pending') {
+      res.writeHead(303, { Location: returnLocation(req, order) });
+      return res.end();
+    }
+    const base = baseUrl(req);
+    const name = paymentProvider.name;
+    const { action, fields } = await paymentProvider.startCheckout({
+      order,
+      user,
+      returnUrl: `${base}/api/payments/return/${name}?order=${encodeURIComponent(order.id)}`,
+      notifyUrl: `${base}/api/payments/webhook/${name}`,
+    });
+    const target = new URL(action);
+    const allowedOrigin = new URL(paymentProvider.formOrigin).origin;
+    if (target.origin !== allowedOrigin || (secureCookies && target.protocol !== 'https:')) {
+      throw new Error(`Payment form target ${target.origin} is not the provider's origin.`);
+    }
+    const inputs = Object.entries(fields)
+      .map(([key, value]) => `<input type="hidden" name="${escapeHtml(key)}" value="${escapeHtml(value)}">`)
+      .join('');
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy': CSP.replace("form-action 'self'", `form-action 'self' ${allowedOrigin}`),
+    });
+    res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Secure payment · Zarvora Lockin</title></head>
+<body><main><h1>Taking you to secure payment…</h1><p>${escapeHtml(paymentProvider.label || 'Payment')} · ${escapeHtml(formatPkr(order.amount))}</p>
+<form id="pay" method="post" action="${escapeHtml(target.href)}">${inputs}<button>Continue to secure payment</button></form></main>
+<script src="/api/payments/autosubmit.js"></script></body></html>`);
+  }
+
+  // Where the gateway sends the buyer back. The provider must confirm the result on the
+  // server side (signature and/or status lookup); the browser's word alone never turns Pro on.
+  async function paymentReturn(req, res, providerName) {
+    if (!paymentProvider || paymentProvider.name !== providerName || !paymentProvider.confirmReturn) {
+      throw new HttpError(404, 'Not found.');
+    }
+    const params = new URL(req.url, 'http://localhost').searchParams;
+    if (req.method === 'POST') {
+      for (const [key, value] of new URLSearchParams(await readRaw(req, 16 * 1024))) params.append(key, value);
+    }
+    const order = payments.getOrder(params.get('order'));
+    if (!order) throw new HttpError(404, 'Not found.');
+    let event = null;
+    try {
+      event = await paymentProvider.confirmReturn({ params, order });
+    } catch (error) {
+      console.error('Payment return check failed:', error.message);
+    }
+    if (event && event.orderId === order.id) {
+      const result = payments.completeOrder(event);
+      if (!result.ok) console.error('Payment return refused:', result.reason, order.id);
+    }
+    res.writeHead(303, { Location: returnLocation(req, payments.getOrder(order.id)) });
+    res.end();
   }
 
   function sandboxPage(res, order) {
@@ -375,6 +440,12 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
     const method = req.method;
     const webhookMatch = /^\/api\/payments\/webhook\/([a-z0-9_-]{1,30})$/.exec(path);
     if (webhookMatch && method === 'POST') return webhook(req, res, webhookMatch[1]); // signed, no browser Origin
+    const returnMatch = /^\/api\/payments\/return\/([a-z0-9_-]{1,30})$/.exec(path);
+    if (returnMatch && (method === 'GET' || method === 'POST')) return paymentReturn(req, res, returnMatch[1]);
+    if (path === '/api/payments/autosubmit.js' && method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end("document.getElementById('pay')?.submit();\n");
+    }
     if (method !== 'GET' && method !== 'HEAD') checkOrigin(req);
     if (path === '/api/health' && method === 'GET') {
       const pay = paymentProvider ? { provider: paymentProvider.name, label: paymentProvider.label || '' } : null;
@@ -393,6 +464,9 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
       return json(res, 200, user ? { signedIn: true, ...profile(user) } : { signedIn: false });
     }
     if (path.startsWith('/api/payments/sandbox/')) return sandboxRoute(req, res, path, user);
+    if (path === '/api/payments/go' && method === 'GET' && paymentProvider?.kind === 'form') {
+      return formHandoff(req, res, user);
+    }
     if (path === '/api/checkout' && method === 'POST') {
       if (!user) throw new HttpError(401, 'Sign in first so Pro is saved to your account.');
       return checkout(req, res, user);

@@ -244,8 +244,8 @@ async function mHandlePaymentReturn() {
   const state = mAccount.state();
   if (state.status === 'checking') return;
   mPaymentReturnHandled = true;
-  if (mPaymentReturn.status !== 'paid') {
-    toast('Payment cancelled. Nothing was charged.');
+  if (mPaymentReturn.status === 'cancelled') {
+    toast('Payment was not completed. Nothing was charged.');
   } else {
     const result = await mAccount.orderStatus(mPaymentReturn.order);
     const paid = result.ok && result.data.order?.status === 'paid';

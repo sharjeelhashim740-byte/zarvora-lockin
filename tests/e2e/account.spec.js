@@ -122,7 +122,7 @@ test.describe('website checkout (test payments)', () => {
     await page.evaluate(() => window.go('Membership'));
     await page.getByRole('button', { name: /Pay Rs 230/ }).click();
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.locator('#toast')).toContainText('Payment cancelled. Nothing was charged.');
+    await expect(page.locator('#toast')).toContainText('Payment was not completed. Nothing was charged.');
     expect(await page.evaluate(() => window.MorrowPlan.isPro())).toBe(false);
   });
 });
