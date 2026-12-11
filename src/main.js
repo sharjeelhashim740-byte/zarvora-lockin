@@ -36,6 +36,10 @@ import {
   priceFor,
   resolvePlan,
   priceLine,
+  planFromServer,
+  PREPAID_PLANS,
+  quotePrepaid,
+  formatPkr,
 } from './core/plan.js';
 
 window.MorrowSecurity = { escapeHtml, parseBackup };
@@ -98,6 +102,9 @@ window.MorrowPlan = Object.freeze({
   canAddMedication: (count) => canAddMedication(readPlan(), count),
   canUseFocusMethod: (method) => canUseFocusMethod(readPlan(), method),
   normalizeReferralCode,
+  PREPAID_PLANS,
+  quotePrepaid,
+  formatPkr,
   saveReferralCode(input) {
     const result = normalizeReferralCode(input);
     if (result.ok) writePlan({ ...readPlan(), referralCode: result.code, referralSavedAt: new Date().toISOString() });
@@ -113,7 +120,7 @@ window.MorrowPlan = Object.freeze({
 
 // ---- Account (sign-in, referral code, Pro status from the server) ------------------
 // Same-origin JSON API with an HttpOnly session cookie; the app never sees the token.
-const accountState = { status: 'checking', profile: null };
+const accountState = { status: 'checking', profile: null, payments: null };
 function announceAccount() {
   window.dispatchEvent(new CustomEvent('morrow:account', { detail: { status: accountState.status } }));
 }
@@ -146,6 +153,7 @@ async function apiCall(path, { method = 'GET', body } = {}) {
 async function refreshAccount() {
   const health = await apiCall('/api/health');
   // A static host may answer any path with the app page, so insist on the real JSON reply.
+  accountState.payments = health.ok && health.data.payments ? health.data.payments : null;
   if (!health.ok || health.data.ok !== true) {
     // Offline or a copy of the app without the account server: keep the cached plan.
     accountState.status = health.offline ? 'offline' : 'unavailable';
@@ -162,7 +170,7 @@ async function refreshAccount() {
   return accountState;
 }
 window.MorrowAccount = Object.freeze({
-  state: () => ({ status: accountState.status, profile: accountState.profile }),
+  state: () => ({ status: accountState.status, profile: accountState.profile, payments: accountState.payments }),
   refresh: refreshAccount,
   async signUp(email, password, referralCode) {
     const result = await apiCall('/api/signup', {
@@ -180,6 +188,22 @@ window.MorrowAccount = Object.freeze({
   async signOut() {
     const result = await apiCall('/api/logout', { method: 'POST', body: {} });
     if (result.ok) applyProfile(null);
+    return result;
+  },
+  // Starts a website checkout; the caller sends the browser to result.data.redirectUrl.
+  async checkout(planId) {
+    const result = await apiCall('/api/checkout', {
+      method: 'POST',
+      body: { planId, returnPath: location.pathname },
+    });
+    if (result.ok && !/^https?:\/\//.test(String(result.data.redirectUrl || ''))) {
+      return { ok: false, error: 'The payment page could not be opened.' };
+    }
+    return result;
+  },
+  async orderStatus(orderId) {
+    const result = await apiCall('/api/orders/' + encodeURIComponent(orderId));
+    if (result.ok && result.data.email) applyProfile(result.data);
     return result;
   },
   async deleteAccount(password) {

@@ -109,3 +109,23 @@ describe('referral codes', () => {
     );
   });
 });
+
+describe('prepaid web plans', async () => {
+  const { PREPAID_PLANS, quotePrepaid, formatPkr } = await import('../../src/core/plan.js');
+  it('sells 1, 3 and 12 months in rupees, cheaper per month for longer plans', () => {
+    expect(PREPAID_PLANS.map((plan) => [plan.id, plan.amount])).toEqual([
+      ['m1', 230],
+      ['m3', 650],
+      ['m12', 2300],
+    ]);
+    expect(650 / 3).toBeLessThan(230);
+    expect(2300 / 12).toBeLessThan(650 / 3);
+  });
+  it('takes half a month off the first order with a referral, and rejects unknown plans', () => {
+    expect(quotePrepaid('m1', { referralDiscount: true })).toMatchObject({ total: 115, discount: 115 });
+    expect(quotePrepaid('m12', { referralDiscount: true }).total).toBe(2185);
+    expect(quotePrepaid('m3').total).toBe(650);
+    expect(quotePrepaid('lifetime')).toBeNull();
+    expect(formatPkr(2300)).toBe('Rs 2,300');
+  });
+});

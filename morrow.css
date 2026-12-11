@@ -3284,3 +3284,52 @@ body.m-free .navitem[data-morrow-action-click*="go('Projects')"] .navicon::after
 .m-account-danger .toggle {
   margin-top: 10px;
 }
+
+.m-plan-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.m-plan-option {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-height: 92px;
+  padding: 12px 8px;
+  border: 1px solid #ffffff22;
+  border-radius: 16px;
+  background: #ffffff08;
+  color: inherit;
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.m-plan-option span {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.m-plan-option strong {
+  font:
+    800 18px Manrope,
+    sans-serif;
+}
+.m-plan-option small {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.m-plan-option em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lime, #c2f33b);
+}
+.m-plan-option.is-on {
+  border-color: var(--lime, #c2f33b);
+  background: #c2f33b14;
+  box-shadow: inset 0 0 0 1px var(--lime, #c2f33b);
+}
+.m-plan-option:focus-visible {
+  outline: 3px solid var(--lime, #c2f33b);
+  outline-offset: 2px;
+}

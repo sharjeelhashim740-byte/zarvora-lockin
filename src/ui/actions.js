@@ -2,6 +2,8 @@ const ALLOWED_ACTIONS = new Set([
   'mProOpen',
   'mProClose',
   'mProCheckout',
+  'mProChoose',
+  'mProPlanKey',
   'mProTogglePreview',
   'mProSaveReferral',
   'mProClearReferral',
@@ -128,9 +130,10 @@ function decodeQuoted(value) {
   return output;
 }
 
-function parseArgument(source, target) {
+function parseArgument(source, target, event) {
   const value = source.trim();
   if (value === 'this') return target;
+  if (value === 'event') return event; // the DOM event, for keyboard handlers such as arrow-key pickers
   if (value === 'this.value') return target.value;
   if (value === 'this.checked') return !!target.checked;
   if (value === 'true') return true;
@@ -141,7 +144,7 @@ function parseArgument(source, target) {
   return undefined;
 }
 
-function invoke(expression, target) {
+function invoke(expression, target, event) {
   const source = expression.trim();
   if (!source) return;
   const filter = /^filter\s*=\s*(['"])(.*?)\1$/.exec(source);
@@ -156,7 +159,7 @@ function invoke(expression, target) {
   }
   const call = /^([A-Za-z_$][\w$]*)\((.*)\)$/.exec(source);
   if (!call || !ALLOWED_ACTIONS.has(call[1])) return;
-  const args = call[2].trim() ? splitTopLevel(call[2], ',').map((item) => parseArgument(item, target)) : [];
+  const args = call[2].trim() ? splitTopLevel(call[2], ',').map((item) => parseArgument(item, target, event)) : [];
   if (args.some((value) => value === undefined)) return;
   const action = window[call[1]];
   if (typeof action === 'function') action(...args);
@@ -172,12 +175,12 @@ function handle(event) {
     if (enterAction) {
       if (event.key !== 'Enter') return;
       event.preventDefault();
-      invoke(enterAction[1], control);
+      invoke(enterAction[1], control, event);
       return;
     }
   }
   if (event.type === 'submit') event.preventDefault();
-  splitTopLevel(expression || '', ';').forEach((item) => invoke(item, control));
+  splitTopLevel(expression || '', ';').forEach((item) => invoke(item, control, event));
 }
 
 export function installActions(root = document) {

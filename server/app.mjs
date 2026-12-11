@@ -1,11 +1,12 @@
 // Zarvora Lockin server: accounts, sessions, Pro status, referral codes and the static site.
-// No third-party packages. Payment providers plug in later by writing `entitlements` rows.
+// No third-party packages. Payment providers plug in through server/providers/ and payments.mjs.
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
-import { normalizeReferralCode } from '../src/core/plan.js';
+import { formatPkr, normalizeReferralCode, prepaidPlan } from '../src/core/plan.js';
 import { openDatabase } from './db.mjs';
+import { createPaymentStore } from './payments.mjs';
 import {
   burnPasswordCheck,
   createRateLimiter,
@@ -49,9 +50,16 @@ export function createLockinServer({
   staticDir = null,
   secureCookies = false,
   allowedOrigins = [],
+  paymentProvider = null,
+  publicUrl = '',
   now = () => Date.now(),
 } = {}) {
+  if (paymentProvider?.name === 'sandbox' && secureCookies) {
+    throw new Error('Sandbox payments are for local testing only and cannot run with COOKIE_SECURE=1.');
+  }
   const db = openDatabase(dbPath);
+  const payments = createPaymentStore(db, { now });
+  const checkoutLimiter = createRateLimiter({ limit: 10, windowMs: 15 * 60_000, now });
   const authLimiter = createRateLimiter({ limit: 20, windowMs: 15 * 60_000, now });
   const emailLimiter = createRateLimiter({ limit: 8, windowMs: 15 * 60_000, now });
   const iso = (ms = now()) => new Date(ms).toISOString();
@@ -72,6 +80,8 @@ export function createLockinServer({
     activeEntitlement: db.prepare(
       'SELECT source, expires_at FROM entitlements WHERE user_id = ? AND starts_at <= ? AND expires_at > ? ORDER BY expires_at DESC LIMIT 1',
     ),
+    // Months bought ahead start when earlier time ends, so Pro lasts until the latest end date.
+    paidUntil: db.prepare('SELECT MAX(expires_at) AS until FROM entitlements WHERE user_id = ? AND expires_at > ?'),
     insertEntitlement: db.prepare(
       'INSERT INTO entitlements (user_id, source, external_id, starts_at, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)',
     ),
@@ -79,7 +89,8 @@ export function createLockinServer({
 
   function securityHeaders(res) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'no-referrer');
+    // same-origin (not no-referrer): browsers then send a real Origin on same-site form posts.
+    res.setHeader('Referrer-Policy', 'same-origin');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
@@ -127,6 +138,116 @@ export function createLockinServer({
       throw new HttpError(403, 'Request blocked.');
     }
     if (originHost !== host && !allowed.has(origin)) throw new HttpError(403, 'Request blocked.');
+  }
+
+  async function readRaw(req, limit = MAX_BODY) {
+    let size = 0;
+    const chunks = [];
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > limit) throw new HttpError(413, 'That request is too large.');
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks).toString('utf8');
+  }
+
+  const escapeHtml = (value) =>
+    String(value).replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    );
+
+  function baseUrl(req) {
+    return publicUrl || `${secureCookies ? 'https' : 'http'}://${req.headers.host}`;
+  }
+
+  function safeReturnPath(value) {
+    const path = String(value || '/app/');
+    return /^\/(?!\/)[A-Za-z0-9/_.-]{0,100}$/.test(path) ? path : '/app/';
+  }
+
+  function orderView(order) {
+    return {
+      id: order.id,
+      planId: order.plan_id,
+      status: order.status,
+      amount: order.amount,
+      discount: order.discount,
+      currency: order.currency,
+    };
+  }
+
+  async function checkout(req, res, user) {
+    if (!paymentProvider) throw new HttpError(503, 'Payments are not open yet. Nothing has been charged.');
+    if (!checkoutLimiter.take('user:' + user.id)) throw new HttpError(429, 'Too many tries. Wait a few minutes.');
+    const body = await readJson(req);
+    const order = payments.createOrder(user, String(body.planId || ''), {
+      provider: paymentProvider.name,
+      returnPath: safeReturnPath(body.returnPath),
+    });
+    if (!order) throw new HttpError(400, 'Choose 1, 3 or 12 months.');
+    const { redirectUrl } = await paymentProvider.createCheckout({ order, baseUrl: baseUrl(req) });
+    json(res, 201, { order: orderView(order), redirectUrl });
+  }
+
+  function returnLocation(req, order) {
+    const status = order.status === 'paid' ? 'paid' : 'cancelled';
+    return `${baseUrl(req)}${order.return_path}?payment=${status}&order=${encodeURIComponent(order.id)}`;
+  }
+
+  async function webhook(req, res, providerName) {
+    if (!paymentProvider || paymentProvider.name !== providerName) throw new HttpError(404, 'Not found.');
+    const raw = await readRaw(req, 64 * 1024);
+    let event = null;
+    try {
+      event = paymentProvider.verifyWebhook({ raw, headers: req.headers });
+    } catch {
+      event = null;
+    }
+    if (!event) throw new HttpError(401, 'Signature check failed.');
+    const result = payments.completeOrder(event);
+    if (!result.ok) {
+      console.error('Payment confirmation refused:', result.reason, event.orderId);
+      throw new HttpError(400, 'Order could not be confirmed.');
+    }
+    json(res, 200, { received: true });
+  }
+
+  function sandboxPage(res, order) {
+    const plan = prepaidPlan(order.plan_id);
+    const discount = order.discount ? `<p>Referral discount: −${escapeHtml(formatPkr(order.discount))}</p>` : '';
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Test checkout · Zarvora Lockin</title></head>
+<body><main><p><strong>TEST CHECKOUT — no real money moves</strong></p><h1>Zarvora Lockin Pro · ${escapeHtml(plan?.label || order.plan_id)}</h1>
+${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
+<p>A real payment page (JazzCash, Easypaisa, card) replaces this screen once a payment gateway is connected.</p>
+<form method="post" action="/api/payments/sandbox/complete"><input type="hidden" name="order" value="${escapeHtml(order.id)}">
+<button name="outcome" value="paid">Pay ${escapeHtml(formatPkr(order.amount))} (test)</button> <button name="outcome" value="cancel">Cancel</button></form></main></body></html>`);
+  }
+
+  async function sandboxRoute(req, res, path, user) {
+    if (paymentProvider?.name !== 'sandbox') throw new HttpError(404, 'Not found.');
+    if (path === '/api/payments/sandbox/pay' && req.method === 'GET') {
+      const order = payments.getOrder(new URL(req.url, 'http://localhost').searchParams.get('order'));
+      if (!user || !order || order.user_id !== user.id) throw new HttpError(404, 'Not found.');
+      if (order.status !== 'pending') {
+        res.writeHead(303, { Location: returnLocation(req, order) });
+        return res.end();
+      }
+      return sandboxPage(res, order);
+    }
+    if (path === '/api/payments/sandbox/complete' && req.method === 'POST') {
+      const form = new URLSearchParams(await readRaw(req));
+      const order = payments.getOrder(form.get('order'));
+      if (!user || !order || order.user_id !== user.id) throw new HttpError(404, 'Not found.');
+      // Go through the same signed-confirmation path a real gateway uses.
+      const { raw, headers } = paymentProvider.signedConfirmation({ order, paid: form.get('outcome') === 'paid' });
+      const event = paymentProvider.verifyWebhook({ raw, headers });
+      payments.completeOrder(event);
+      res.writeHead(303, { Location: returnLocation(req, payments.getOrder(order.id)) });
+      return res.end();
+    }
+    throw new HttpError(404, 'Not found.');
   }
 
   async function readJson(req) {
@@ -178,7 +299,7 @@ export function createLockinServer({
       referred: !!user.referred_by,
       referralDiscountAvailable: !!user.referred_by && !user.referral_discount_used,
       plan: active
-        ? { tier: 'pro', source: active.source, expiresAt: active.expires_at }
+        ? { tier: 'pro', source: active.source, expiresAt: q.paidUntil.get(user.id, time).until }
         : { tier: 'free', source: 'none', expiresAt: '' },
     };
   }
@@ -252,8 +373,13 @@ export function createLockinServer({
 
   async function api(req, res, path) {
     const method = req.method;
+    const webhookMatch = /^\/api\/payments\/webhook\/([a-z0-9_-]{1,30})$/.exec(path);
+    if (webhookMatch && method === 'POST') return webhook(req, res, webhookMatch[1]); // signed, no browser Origin
     if (method !== 'GET' && method !== 'HEAD') checkOrigin(req);
-    if (path === '/api/health' && method === 'GET') return json(res, 200, { ok: true });
+    if (path === '/api/health' && method === 'GET') {
+      const pay = paymentProvider ? { provider: paymentProvider.name, label: paymentProvider.label || '' } : null;
+      return json(res, 200, { ok: true, payments: pay });
+    }
     if (path === '/api/signup' && method === 'POST') return signup(req, res);
     if (path === '/api/login' && method === 'POST') return login(req, res);
     if (path === '/api/logout' && method === 'POST') {
@@ -265,6 +391,17 @@ export function createLockinServer({
     if (path === '/api/me' && method === 'GET') {
       // Signed out is a normal state, not an error, so the app's console stays clean.
       return json(res, 200, user ? { signedIn: true, ...profile(user) } : { signedIn: false });
+    }
+    if (path.startsWith('/api/payments/sandbox/')) return sandboxRoute(req, res, path, user);
+    if (path === '/api/checkout' && method === 'POST') {
+      if (!user) throw new HttpError(401, 'Sign in first so Pro is saved to your account.');
+      return checkout(req, res, user);
+    }
+    const orderMatch = /^\/api\/orders\/(ord_[A-Za-z0-9_-]{10,40})$/.exec(path);
+    if (orderMatch && method === 'GET') {
+      const order = payments.getOrder(orderMatch[1]);
+      if (!user || !order || order.user_id !== user.id) throw new HttpError(404, 'Not found.');
+      return json(res, 200, { order: orderView(order), ...profile(user) });
     }
     if (path === '/api/account' && method === 'DELETE') {
       if (!user) throw new HttpError(401, 'Not signed in.');
@@ -334,5 +471,5 @@ export function createLockinServer({
     return profile(q.userById.get(user.id));
   }
 
-  return { server, db, grantPro };
+  return { server, db, grantPro, payments };
 }

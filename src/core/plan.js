@@ -164,3 +164,44 @@ export function planFromServer(current, serverPlan) {
   }
   return normalizePlan({ ...plan, tier: 'free', source: 'none', expiresAt: '' });
 }
+
+// ---- Prepaid plans for the website checkout (Pakistan: JazzCash, Easypaisa, cards) ----
+// Wallet payments cannot renew on their own, so the web sells prepaid periods.
+// Founder brief: "1 month discount" for referrals -> half off the first month, once per account.
+export const PREPAID_PLANS = Object.freeze([
+  Object.freeze({ id: 'm1', months: 1, days: 31, currency: 'PKR', amount: 230, label: '1 month', save: '' }),
+  Object.freeze({ id: 'm3', months: 3, days: 92, currency: 'PKR', amount: 650, label: '3 months', save: 'Save Rs 40' }),
+  Object.freeze({
+    id: 'm12',
+    months: 12,
+    days: 366,
+    currency: 'PKR',
+    amount: 2300,
+    label: '12 months',
+    save: 'Save Rs 460',
+  }),
+]);
+export const REFERRAL_DISCOUNT_PKR = 115;
+
+export function prepaidPlan(id) {
+  return PREPAID_PLANS.find((plan) => plan.id === id) || null;
+}
+
+export function formatPkr(amount) {
+  return 'Rs ' + Number(amount).toLocaleString('en-US');
+}
+
+// The server uses this same function, so the app and the checkout always agree on the price.
+export function quotePrepaid(id, { referralDiscount = false } = {}) {
+  const plan = prepaidPlan(id);
+  if (!plan) return null;
+  const discount = referralDiscount ? Math.min(REFERRAL_DISCOUNT_PKR, plan.amount) : 0;
+  return {
+    planId: plan.id,
+    days: plan.days,
+    currency: plan.currency,
+    list: plan.amount,
+    discount,
+    total: plan.amount - discount,
+  };
+}

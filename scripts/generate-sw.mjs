@@ -45,7 +45,10 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'MORROW_ACTIVATE_UPDATE') self.skipWaiting();
 });
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Account, payment and order replies are personal and must always be fresh: never cache them.
+  if (url.pathname.startsWith('/api/')) return;
   if (event.request.mode === 'navigate') {
     event.respondWith(fetch(event.request).then((response) => {
       if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(event.request, response.clone()));

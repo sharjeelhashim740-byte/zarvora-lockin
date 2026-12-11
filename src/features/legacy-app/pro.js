@@ -24,7 +24,7 @@ function mProSheetHTML(feature, reason) {
       <li>30-lesson course, Daily Lift and the make-it-smaller planner</li>
       <li>Next-day planner, routines, sleep rhythm and focus history</li>
     </ul>
-    <p class="m-pro-price"><strong>${mEsc(mPlan.priceLine)}</strong><span>Cancel anytime</span></p>
+    <p class="m-pro-price"><strong>${mEsc(mPlan.priceLine)}</strong><span>No automatic renewals</span></p>
     <button class="primary-wide m-pro-cta" onclick="mProClose(); go('Membership')">See Lockin Pro</button>
     <button class="toggle m-pro-later" onclick="mProClose()">Not now</button>`;
 }
@@ -195,8 +195,110 @@ mSetWeather = function (weather) {
 };
 
 // ---- Pro and Account screens ------------------------------------------------------
-function mProCheckout() {
-  toast('Payments open soon. Nothing has been charged.');
+let mProPlanChoice = 'm1';
+let mProCheckoutBusy = false;
+
+function mProChoose(id) {
+  if (!mPlan.PREPAID_PLANS.some((plan) => plan.id === id)) return;
+  mProPlanChoice = id;
+  render();
+  document.querySelector(`[data-plan-id="${id}"]`)?.focus();
+}
+
+async function mProCheckout() {
+  const state = mAccount ? mAccount.state() : { status: 'unavailable' };
+  if (!state.payments) {
+    toast('Payments open soon. Nothing has been charged.');
+    return;
+  }
+  if (state.status !== 'signed-in') {
+    toast('Sign in first so Pro is saved to your account.');
+    go('Account');
+    return;
+  }
+  if (mProCheckoutBusy) return;
+  mProCheckoutBusy = true;
+  render();
+  const result = await mAccount.checkout(mProPlanChoice);
+  if (result.ok) {
+    location.assign(result.data.redirectUrl);
+    return;
+  }
+  mProCheckoutBusy = false;
+  render();
+  toast(result.error);
+}
+
+// Coming back from the payment page: /app/?payment=paid&order=ord_…
+const mPaymentReturn = (() => {
+  const params = new URLSearchParams(location.search);
+  const status = params.get('payment');
+  if (!status) return null;
+  history.replaceState(null, '', location.pathname + location.hash);
+  return { status, order: params.get('order') || '' };
+})();
+let mPaymentReturnHandled = false;
+
+async function mHandlePaymentReturn() {
+  if (!mPaymentReturn || mPaymentReturnHandled || !mAccount) return;
+  const state = mAccount.state();
+  if (state.status === 'checking') return;
+  mPaymentReturnHandled = true;
+  if (mPaymentReturn.status !== 'paid') {
+    toast('Payment cancelled. Nothing was charged.');
+  } else {
+    const result = await mAccount.orderStatus(mPaymentReturn.order);
+    const paid = result.ok && result.data.order?.status === 'paid';
+    toast(
+      paid
+        ? `Payment received. Lockin Pro is on until ${new Date(result.data.plan.expiresAt).toLocaleDateString()}.`
+        : 'We are still confirming your payment. Pro turns on as soon as it arrives.',
+    );
+  }
+  if (page !== 'Setup') go('Membership');
+}
+
+function mCheckoutBlock() {
+  const state = mAccount ? mAccount.state() : { status: 'unavailable', payments: null };
+  if (mPlan.country !== 'PK') {
+    return `<div class="morrow-plan m-checkout"><div class="eyetag">CHECKOUT</div><p>Card checkout in US dollars opens soon. Nothing has been charged.</p></div>`;
+  }
+  const profile = state.status === 'signed-in' ? state.profile : null;
+  const discount = !!profile?.referralDiscountAvailable;
+  const quote = mPlan.quotePrepaid(mProPlanChoice, { referralDiscount: discount });
+  const proUntil = profile?.plan?.tier === 'pro' ? profile.plan.expiresAt : '';
+  const options = mPlan.PREPAID_PLANS.map((plan) => {
+    const on = plan.id === mProPlanChoice;
+    const perMonth =
+      plan.months > 1
+        ? `<small>${mEsc(mPlan.formatPkr(Math.round(plan.amount / plan.months)))} a month</small>`
+        : '<small>Try it</small>';
+    return `<button class="m-plan-option${on ? ' is-on' : ''}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-plan-id="${plan.id}" onclick="mProChoose('${plan.id}')"><span>${mEsc(plan.label)}</span><strong>${mEsc(mPlan.formatPkr(plan.amount))}</strong>${perMonth}${plan.save ? `<em>${mEsc(plan.save)}</em>` : ''}</button>`;
+  }).join('');
+  const sandbox = state.payments?.provider === 'sandbox';
+  const ways = sandbox ? 'test checkout, no real money' : 'JazzCash, Easypaisa or card';
+  let action;
+  if (!state.payments) {
+    action = `<button class="primary-wide m-pro-cta" disabled>Pay ${mEsc(mPlan.formatPkr(quote.total))}</button><p class="morrow-footnote">Payments open soon. Nothing has been charged.</p>`;
+  } else if (!profile) {
+    action = `<button class="primary-wide m-pro-cta" onclick="go('Account')">Sign in to pay</button><p class="morrow-footnote">Pro is saved to your account, so it follows you to every device.</p>`;
+  } else {
+    action = `<button class="primary-wide m-pro-cta" ${mProCheckoutBusy ? 'disabled' : ''} onclick="mProCheckout()">${mProCheckoutBusy ? 'Opening the payment page…' : `Pay ${mEsc(mPlan.formatPkr(quote.total))} · ${ways}`}</button>
+      <p class="morrow-footnote">One payment for ${quote.days} days of Pro${proUntil ? ', added after your current time' : ''}. Nothing renews automatically.</p>`;
+  }
+  const referral = discount
+    ? `<p class="m-account-ok">Referral discount: −${mEsc(mPlan.formatPkr(quote.discount))} on this payment.</p>`
+    : '';
+  return `<div class="morrow-plan m-checkout"><div class="eyetag">${proUntil ? 'ADD MORE TIME' : 'CHOOSE YOUR PLAN'}</div>
+    <div class="m-plan-options" role="radiogroup" aria-label="How long would you like Pro?" onkeydown="mProPlanKey(event)">${options}</div>${referral}${action}</div>`;
+}
+
+function mProPlanKey(event) {
+  const ids = mPlan.PREPAID_PLANS.map((plan) => plan.id);
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  mProChoose(ids[(ids.indexOf(mProPlanChoice) + step + ids.length) % ids.length]);
 }
 
 function mProTogglePreview() {
@@ -240,7 +342,7 @@ function mMembershipHTML() {
   const pro = mPlan.isPro();
   const plan = mPlan.read();
   const status = pro
-    ? `<div class="m-pro-status"><span class="eyetag">YOUR PLAN</span><strong>Lockin Pro${plan.source === 'preview' ? ' · preview on this device' : ''}</strong></div>`
+    ? `<div class="m-pro-status"><span class="eyetag">YOUR PLAN</span><strong>Lockin Pro${plan.source === 'preview' ? ' · preview on this device' : plan.expiresAt ? ' · until ' + mEsc(new Date(plan.expiresAt).toLocaleDateString()) : ''}</strong></div>`
     : `<div class="m-pro-status"><span class="eyetag">YOUR PLAN</span><strong>Free</strong></div>`;
   const preview = mPlan.previewAllowed
     ? `<button class="toggle m-pro-preview" onclick="mProTogglePreview()">${pro ? 'Developer: switch back to Free' : 'Developer: preview Pro on this device'}</button>`
@@ -249,7 +351,8 @@ function mMembershipHTML() {
     'Lockin Pro',
     'Everything Lockin can do, for less than a cup of tea a month.',
     `${status}
-    <div class="morrow-plan m-pro-hero"><div class="eyetag">LOCKIN PRO</div><p class="m-pro-big">${mEsc(mPlan.price.label)}<span>/ ${mEsc(mPlan.BILLING_PERIOD)}</span></p><p>Unlimited tasks, every focus rhythm and sound, the 30-lesson course, Daily Lift, planners, routines and history.</p>${pro ? '' : `<button class="primary-wide m-pro-cta" onclick="mProCheckout()">Go Pro · ${mEsc(mPlan.priceLine)}</button><p class="morrow-footnote">Payments are opening soon. You will not be charged today. Cancel anytime once billing starts.</p>`}</div>
+    <div class="morrow-plan m-pro-hero"><div class="eyetag">LOCKIN PRO</div><p class="m-pro-big">${mEsc(mPlan.price.label)}<span>/ ${mEsc(mPlan.BILLING_PERIOD)}</span></p><p>Unlimited tasks, every focus rhythm and sound, the 30-lesson course, Daily Lift, planners, routines and history.</p></div>
+    ${plan.source === 'preview' ? '' : mCheckoutBlock()}
     <div class="m-pro-compare">
       <div class="morrow-plan"><div class="eyetag">FREE</div><ul class="m-pro-list"><li>Quick capture</li><li>Up to ${mPlan.FREE_LIMITS.openTasks} open tasks</li><li>15-minute focus timer</li><li>${mPlan.FREE_LIMITS.medicationReminders} medication reminder</li></ul></div>
       <div class="morrow-plan m-pro-col"><div class="eyetag">PRO</div><ul class="m-pro-list"><li>Unlimited tasks and projects</li><li>All focus rhythms, sounds, voice and Focus Lock</li><li>Course, Daily Lift and planner</li><li>Routines, sleep, circle and history</li><li>Visual atmospheres</li></ul></div>
@@ -350,7 +453,9 @@ function mAccountCopyCode() {
 
 window.addEventListener('morrow:account', () => {
   if (['Account', 'Membership', 'More', 'Settings'].includes(page)) render();
+  mHandlePaymentReturn();
 });
+setTimeout(mHandlePaymentReturn, 0);
 
 function mAccountNote() {
   return mAccountMessage ? `<p class="m-account-error" role="alert">${mEsc(mAccountMessage)}</p>` : '';
