@@ -86,7 +86,8 @@ render = function () {
 };
 
 // ---- Free limits, checked where the action happens ------------------------------
-const mOpenTaskCount = () => tasks.filter((task) => !done.has(task.id)).length;
+// The example tasks a new workspace starts with don't count toward the Free limit.
+const mOpenTaskCount = () => tasks.filter((task) => !done.has(task.id) && !task.example).length;
 
 const mProBaseSaveCapture = saveCapture;
 saveCapture = function () {

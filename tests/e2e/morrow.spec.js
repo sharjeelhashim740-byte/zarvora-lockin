@@ -41,7 +41,7 @@ const screens = [
   'AI Assistant',
 ];
 
-async function finishSetup(page, theme = 'dark') {
+async function finishSetup(page, theme = 'dark', { pro = true } = {}) {
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -57,6 +57,8 @@ async function finishSetup(page, theme = 'dark') {
   await page.getByLabel('Sound when a focus session starts').selectOption('brown');
   await page.getByRole('button', { name: 'Start with one small step' }).click();
   await expect(page.getByText('MORROW · POWERED BY ZARVORA')).toBeVisible();
+  // Feature tests run with the local Pro preview (allowed on 127.0.0.1 only).
+  if (pro) await page.evaluate(() => window.MorrowPlan.setPreview(true));
 }
 
 async function seedReadyWorkspace(page, theme = 'dark') {
@@ -71,19 +73,21 @@ async function seedReadyWorkspace(page, theme = 'dark') {
       localStorage.setItem('morrow:v2:medication', JSON.stringify({ meds: fixture.meds }));
       localStorage.setItem('morrow:v2:preferences', JSON.stringify({ prefs: { theme: selectedTheme } }));
       localStorage.setItem('morrow:v2:profile', JSON.stringify({ morrow: fixture.morrow }));
+      localStorage.setItem('morrow:v2:plan', JSON.stringify({ tier: 'pro', source: 'preview' }));
     },
     { fixture: v1Fixture, theme },
   );
   await page.reload();
-  await expect(page.getByRole('heading', { name: /your kind of momentum/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening)/, level: 1 })).toBeVisible();
 }
 
 test('four-step onboarding saves a personalized workspace', async ({ page }) => {
   await finishSetup(page, 'light');
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'light');
   await page.reload();
-  await expect(page.getByRole('heading', { name: /your kind of momentum/i })).toBeVisible();
-  await expect(page.getByText(/make room for good work and rest/i)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening)/, level: 1 })).toBeVisible();
+  await page.evaluate(() => window.go('Focus'));
+  await expect(page.locator('#mFocusCoachCue')).toContainText(/make room for good work and rest/i);
 });
 
 test('capture, task completion, and focus theme and sound work together', async ({ page }) => {
@@ -101,7 +105,7 @@ test('capture, task completion, and focus theme and sound work together', async 
   await page.locator('.soundchip').filter({ hasText: 'Brown noise' }).click();
   await page.getByRole('button', { name: 'Start focus' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-weather', 'rain');
-  await expect(page.getByText(/Start focus plays Brown noise and switches to Rain room/i)).toBeVisible();
+  await expect(page.locator('.soundchip').filter({ hasText: 'Brown noise' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Pause focus' }).click();
 });
 
@@ -154,7 +158,7 @@ test('legacy Zarvora fixture migrates without dropping tasks or preferences', as
     localStorage.setItem('zarvora-v1', JSON.stringify(fixture));
   }, v1Fixture);
   await page.reload();
-  await expect(page.getByText('Legacy study task')).toBeVisible();
+  await expect(page.getByText('Legacy study task').first()).toBeVisible();
   const data = await page.evaluate(() => ({
     legacy: localStorage.getItem('zarvora-v1'),
     backup: JSON.parse(localStorage.getItem('morrow:v2:backup:before-migration') || '{}'),
@@ -295,5 +299,60 @@ test('offline shell reloads after first visit', async ({ page, context, browserN
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker?.controller)).toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading', { name: /your kind of momentum/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening)/, level: 1 })).toBeVisible();
+});
+
+test.describe('free plan', () => {
+  test.use({ timezoneId: 'Asia/Karachi' });
+
+  test('keeps safety free, caps tasks gently, and routes Pro screens to the upgrade sheet', async ({ page }) => {
+    await finishSetup(page, 'dark', { pro: false });
+    const sheet = page.locator('#proModal');
+    await page.evaluate(() => window.go('Course'));
+    await expect(sheet).toHaveClass(/show/);
+    await expect(sheet).toContainText('The 30-lesson course is part of Morrow Pro.');
+    await expect(sheet).toContainText('Rs 230 / month');
+    await page.keyboard.press('Escape');
+    await expect(sheet).not.toHaveClass(/show/);
+
+    for (const screen of ['Care', 'Medication', 'Settings']) {
+      await page.evaluate((route) => window.go(route), screen);
+      await expect(sheet).not.toHaveClass(/show/);
+      // The legacy runtime keeps `page` as a script-level binding, so read it by expression.
+      expect(await page.evaluate('page')).toBe(screen);
+    }
+
+    await page.evaluate(() => window.go('Tasks'));
+    for (let index = 0; index < 6; index += 1) {
+      await page.evaluate(() => window.openModal());
+      await page.getByLabel('Thought, task, or idea').fill('Free task ' + index);
+      await page.getByRole('button', { name: 'Save capture' }).click();
+    }
+    await expect(sheet).toContainText('Free holds 5 open tasks');
+    await expect(page.getByLabel('Thought, task, or idea')).toHaveValue('Free task 5');
+    expect(await page.evaluate('tasks.filter((task) => !done.has(task.id) && !task.example).length')).toBe(5);
+  });
+
+  test('shows the local price and saves a referral code on the account screen', async ({ page }) => {
+    await finishSetup(page, 'dark', { pro: false });
+    await page.evaluate(() => window.go('Membership'));
+    await expect(page.locator('.m-pro-big')).toContainText('Rs 230');
+    await page.evaluate(() => window.go('Account'));
+    await page.getByLabel('Referral code').fill('not a code');
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.locator('#toast')).toContainText('does not look right');
+    await page.getByLabel('Referral code').fill('morrow-7kq2xd');
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.locator('.m-referral-saved')).toContainText('MORROW-7KQ2XD');
+    await expect(page.locator('#mAccountEmail')).toBeDisabled();
+  });
+});
+
+test.describe('outside Pakistan', () => {
+  test.use({ timezoneId: 'America/New_York', locale: 'en-US' });
+  test('Pro shows $1 a month', async ({ page }) => {
+    await finishSetup(page, 'dark', { pro: false });
+    await page.evaluate(() => window.go('Membership'));
+    await expect(page.locator('.m-pro-big')).toContainText('$1');
+  });
 });

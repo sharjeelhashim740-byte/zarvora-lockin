@@ -11,9 +11,9 @@ const icon = {
   sliders: window.MorrowIcons.icon('sliders'),
 };
 const seedTasks = [
-  { name: 'Read chapter 4', meta: 'Today · Biology', tag: 'Study' },
-  { name: 'Send project update', meta: 'Today · 2:00 PM', tag: 'Work' },
-  { name: 'Prepare for seminar', meta: 'Tomorrow', tag: 'Priority' },
+  { name: 'Read chapter 4', meta: 'Today · Biology', tag: 'Study', example: true },
+  { name: 'Send project update', meta: 'Today · 2:00 PM', tag: 'Work', example: true },
+  { name: 'Prepare for seminar', meta: 'Tomorrow', tag: 'Priority', example: true },
 ];
 let saved = window.MorrowStorage.readLegacyRoot();
 let page = 'Home',

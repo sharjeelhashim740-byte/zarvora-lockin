@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// PW_CHANNEL=chrome runs the Chromium projects in the installed Google Chrome
+// (no Playwright browser download needed locally).
+const channel = process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {};
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } };
 const phone = { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } };
 
@@ -19,8 +22,8 @@ export default defineConfig({
     serviceWorkers: 'allow',
   },
   projects: [
-    { name: 'chromium-desktop', use: { ...desktop, browserName: 'chromium' } },
-    { name: 'chromium-phone', use: { ...phone, browserName: 'chromium' } },
+    { name: 'chromium-desktop', use: { ...desktop, browserName: 'chromium', ...channel } },
+    { name: 'chromium-phone', use: { ...phone, browserName: 'chromium', ...channel } },
     { name: 'webkit-desktop', use: { ...desktop, browserName: 'webkit' } },
     { name: 'webkit-phone', use: { ...phone, browserName: 'webkit' } },
   ],

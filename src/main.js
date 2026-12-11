@@ -34,6 +34,7 @@ import {
   normalizeReferralCode,
   previewAllowed,
   priceFor,
+  resolvePlan,
   priceLine,
 } from './core/plan.js';
 
@@ -61,9 +62,9 @@ window.MorrowRender = { renderHtml, insertHtml, installLegacyRenderBridge, sanit
 
 function readPlan() {
   try {
-    return normalizePlan(JSON.parse(localStorage.getItem(PLAN_STORAGE_KEY) || 'null'));
+    return resolvePlan(JSON.parse(localStorage.getItem(PLAN_STORAGE_KEY) || 'null'), location.hostname);
   } catch {
-    return normalizePlan(null);
+    return resolvePlan(null, location.hostname);
   }
 }
 function writePlan(plan) {

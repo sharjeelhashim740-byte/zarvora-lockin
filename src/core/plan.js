@@ -141,3 +141,11 @@ export function canUseFocusMethod(plan, method) {
 export function previewAllowed(hostname) {
   return ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || /\.(localhost|test)$/.test(hostname);
 }
+
+// What the app actually honours: a stored local preview counts only on a development
+// host, so copying a preview flag into a real site's storage does not unlock Pro.
+export function resolvePlan(stored, hostname) {
+  const plan = normalizePlan(stored);
+  if (plan.source === 'preview' && !previewAllowed(hostname)) return { ...plan, tier: 'free', source: 'none' };
+  return plan;
+}

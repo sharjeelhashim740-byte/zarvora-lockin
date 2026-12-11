@@ -11,6 +11,7 @@ import {
   normalizeReferralCode,
   previewAllowed,
   priceLine,
+  resolvePlan,
 } from '../../src/core/plan.js';
 
 const free = normalizePlan({});
@@ -40,6 +41,14 @@ describe('plan state', () => {
     expect(previewAllowed('morrow.test')).toBe(true);
     expect(previewAllowed('morrow.app')).toBe(false);
     expect(previewAllowed('localhost.evil.com')).toBe(false);
+  });
+
+  it('ignores a stored preview on a public host', () => {
+    const stored = { tier: 'pro', source: 'preview', referralCode: 'MORROW-7KQ2XD' };
+    expect(isPro(resolvePlan(stored, 'localhost'))).toBe(true);
+    expect(isPro(resolvePlan(stored, 'morrow.app'))).toBe(false);
+    expect(resolvePlan(stored, 'morrow.app').referralCode).toBe('MORROW-7KQ2XD');
+    expect(isPro(resolvePlan({ tier: 'pro', source: 'purchase' }, 'morrow.app'))).toBe(true);
   });
 });
 
