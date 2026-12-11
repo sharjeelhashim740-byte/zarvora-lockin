@@ -38,6 +38,7 @@
 .u-sa15rwr{margin-left:6px}
 .u-s1mfhbw3{display:flex;gap:8px;align-items:center}
 .u-sfl02xy{height:82px;margin-top:10px}
+.u-sbxkb8l{margin-top:10px;width:100%}
 #content .bar[data-progress="0"]{background:linear-gradient(90deg,#a5d817 0%,#d1fb4c 0%,#34362b 0%,#34362b 100%)},.morrow-progress[data-progress="0"]>i{width:0%},#reelProgress[data-progress="0"]{width:0%}
 #content .bar[data-progress="1"]{background:linear-gradient(90deg,#a5d817 0%,#d1fb4c 1%,#34362b 1%,#34362b 100%)},.morrow-progress[data-progress="1"]>i{width:1%},#reelProgress[data-progress="1"]{width:1%}
 #content .bar[data-progress="2"]{background:linear-gradient(90deg,#a5d817 0%,#d1fb4c 2%,#34362b 2%,#34362b 100%)},.morrow-progress[data-progress="2"]>i{width:2%},#reelProgress[data-progress="2"]{width:2%}

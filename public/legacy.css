@@ -609,7 +609,9 @@ body {
   font-size: 12px;
   font-weight: 700;
   transition: 0.25s;
-  white-space: nowrap;
+  max-width: calc(100% - 30px);
+  text-align: center;
+  line-height: 1.35;
 }
 .toast.show {
   opacity: 1;

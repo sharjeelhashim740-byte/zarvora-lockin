@@ -23,6 +23,8 @@ const ALLOWED_ACTIONS = new Set([
   'mUnlockPrivateProtection',
   'mLockPrivateProtection',
   'mDisablePrivateProtection',
+  'mFocusAnchor',
+  'mFocusStartOrResume',
   'mOpenChatGPT',
   'mPreviewVoice',
   'mSaveCare',
