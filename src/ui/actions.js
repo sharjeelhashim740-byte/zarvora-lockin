@@ -1,4 +1,10 @@
 const ALLOWED_ACTIONS = new Set([
+  'mProOpen',
+  'mProClose',
+  'mProCheckout',
+  'mProTogglePreview',
+  'mProSaveReferral',
+  'mProClearReferral',
   'addMed',
   'addProject',
   'attachFile',
@@ -32,7 +38,6 @@ const ALLOWED_ACTIONS = new Set([
   'mSaveProfile',
   'mSaveSleep',
   'mSaveTomorrow',
-  'mSelectTier',
   'mSetCourseDay',
   'mSetFocusMethod',
   'mSetReelTopic',

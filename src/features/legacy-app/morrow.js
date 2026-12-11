@@ -180,6 +180,12 @@ function mHomeHTML() {
     <div class="m-home-shortcuts"><button onclick="go('Videos')"><span>▶</span>Daily Lift</button><button onclick="go('Tomorrow')"><span>☼</span>Tomorrow</button><button onclick="go('Music')"><span>♫</span>Focus sounds</button></div>
   </div>`;
 }
+function mProEntryCard() {
+  const plan = window.MorrowPlan;
+  if (!plan) return '';
+  const pro = plan.isPro();
+  return `<div class="morrow-plan m-pro-entry"><div><div class="eyetag">${pro ? 'YOUR PLAN · PRO' : 'MORROW PRO'}</div><strong>${pro ? 'Everything is unlocked' : 'Unlock everything for ' + mEsc(plan.priceLine)}</strong></div><div class="m-pro-entry-actions"><button class="toggle" onclick="go('Membership')">${pro ? 'Your plan' : 'See Pro'}</button><button class="toggle" onclick="go('Account')">Sign in</button></div></div>`;
+}
 function mRoleLabel() {
   return mProfile.role || 'Everyday focus';
 }
@@ -270,10 +276,10 @@ function mDecorateScreenMarkup(markup) {
     markup = markup
       .replace('Your space', 'Tools & options')
       .replace('The right tool for this moment.', 'Your focus tools, plans, and personal settings.');
-    markup += `<div class="morrow-kicker">Build your Morrow workspace</div><div class="morrow-grid">${mActionCard('▶', 'Focus', 'Choose a method and a voice.', 'Focus')}${mActionCard('✧', '30-day course', 'Learn one practical tool at a time.', 'Course')}${mActionCard('◷', 'Workday map', 'Make the day less blank.', 'Workday')}${mActionCard('☾', 'Sleep rhythm', 'Set your own wind-down and wake reminders.', 'Sleep')}${mActionCard('◎', 'Accountability circle', 'Share only what you choose.', 'Circle')}${mActionCard('♥', 'Care & safety', 'Your trusted contact and local support.', 'Care')}${mActionCard('♧', 'Profile & goals', 'Tune Morrow to your life.', 'Profile')}${mActionCard('◉', 'Membership', 'Compare Free and Plus previews.', 'Membership')}</div><div class="morrow-banner"><strong>Make the app feel right</strong><p>Choose Sunlit, Rain Room, Golden Hour, or Night Sky in settings. Each scene changes the workspace light and atmosphere. It is a visual mood, not live weather.</p></div>`;
+    markup += `${mProEntryCard()}<div class="morrow-kicker">Build your Morrow workspace</div><div class="morrow-grid">${mActionCard('▶', 'Focus', 'Choose a method and a voice.', 'Focus')}${mActionCard('✧', '30-day course', 'Learn one practical tool at a time.', 'Course')}${mActionCard('◷', 'Workday map', 'Make the day less blank.', 'Workday')}${mActionCard('☾', 'Sleep rhythm', 'Set your own wind-down and wake reminders.', 'Sleep')}${mActionCard('◎', 'Accountability circle', 'Share only what you choose.', 'Circle')}${mActionCard('♥', 'Care & safety', 'Your trusted contact and local support.', 'Care')}${mActionCard('♧', 'Profile & goals', 'Tune Morrow to your life.', 'Profile')}${mActionCard('◉', 'Membership', 'Compare Free and Plus previews.', 'Membership')}</div><div class="morrow-banner"><strong>Make the app feel right</strong><p>Choose Sunlit, Rain Room, Golden Hour, or Night Sky in settings. Each scene changes the workspace light and atmosphere. It is a visual mood, not live weather.</p></div>`;
   }
   if (page === 'Settings')
-    markup += `<div class="morrow-kicker">Morrow workspace</div><button class="card med-row" style="width:100%;text-align:left;color:inherit;cursor:pointer" onclick="go('Profile')"><div><div class="taskname">Personal details and goals</div><div class="meta">${mEsc(mRoleLabel())} · ${mEsc(mFriendlyGoal())}</div></div><span class="lime">↗</span></button><div class="card priority m-weather-settings"><div class="taskname">Set the atmosphere</div><div class="meta">Choose a light-and-motion scene for every screen. It is a visual mood, not live weather, and it stays still in quiet or low-stimulation mode.</div><div class="m-weather-picker" role="group" aria-label="Choose your visual atmosphere">${[
+    markup += `${mProEntryCard()}<div class="morrow-kicker">Morrow workspace</div><button class="card med-row" style="width:100%;text-align:left;color:inherit;cursor:pointer" onclick="go('Profile')"><div><div class="taskname">Personal details and goals</div><div class="meta">${mEsc(mRoleLabel())} · ${mEsc(mFriendlyGoal())}</div></div><span class="lime">↗</span></button><div class="card priority m-weather-settings"><div class="taskname">Set the atmosphere</div><div class="meta">Choose a light-and-motion scene for every screen. It is a visual mood, not live weather, and it stays still in quiet or low-stimulation mode.</div><div class="m-weather-picker" role="group" aria-label="Choose your visual atmosphere">${[
       ['clear', 'Sunlit', 'Soft light and floating motes'],
       ['rain', 'Rain room', 'Falling rain and water glow'],
       ['dusk', 'Golden hour', 'Warm horizon and fireflies'],
@@ -729,19 +735,6 @@ function mSaveCare() {
   };
   mWrite();
   toast('Your care contacts are saved on this device');
-  render();
-}
-function mMembershipHTML() {
-  return mPage(
-    'A sustainable way to support Morrow',
-    'Core support stays useful on the free plan. Paid care visits are always separate.',
-    `<div class="morrow-pillrow"><button class="toggle ${mTierPreview === 'free' ? 'active' : ''}" onclick="mSelectTier('free')">Free preview</button><button class="toggle ${mTierPreview === 'plus' ? 'active' : ''}" onclick="mSelectTier('plus')">Plus preview</button></div><div class="morrow-plan"><div class="eyetag">FREE · EVERYDAY SUPPORT</div><h3>Enough to make a start</h3><p>Quick capture, focus timers, basic soundscapes, the 30-day course, Daily Lift, routines, and safety contacts.</p><span class="small">No payment required in the prototype.</span></div><div class="morrow-plan"><div class="eyetag">MORROW PLUS · PRODUCT CONCEPT</div><h3>More ways to personalize</h3><p>Additional voice packs, study/work tracks, visual atmospheres, richer reports, expanded learning, and future health connections after consent.</p><span class="small">Designed for a low, region-adjusted price. Final price and payment terms are not set.</span><button class="primary-wide" style="width:100%;margin-top:11px" onclick="mSelectTier('plus')">Preview Plus features</button></div><div class="morrow-banner"><strong>Nothing is being sold here</strong><p>This prototype has no checkout, subscription, payment provider, clinician marketplace, or purchase flow. Core safety and focus tools are not locked behind a purchase.</p><button class="toggle" onclick="go('More')">Back to your workspace ↗</button></div>`,
-  );
-}
-function mSelectTier(tier) {
-  mTierPreview = tier;
-  mWrite();
-  toast(tier === 'plus' ? 'Plus feature preview selected · no charge' : 'Free preview selected');
   render();
 }
 function mVoiceList() {

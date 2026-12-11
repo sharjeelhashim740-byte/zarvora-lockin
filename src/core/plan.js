@@ -1,0 +1,143 @@
+// Morrow Free / Pro plan rules. Pure functions only, so every rule is unit-tested.
+//
+// Payments are not wired up yet: `tier` can only become 'pro' through a verified
+// purchase once the payment server exists (or a local-only preview on a dev host).
+
+export const PLAN_STORAGE_KEY = 'morrow:v2:plan';
+
+export const PRICES = Object.freeze({
+  PK: Object.freeze({ country: 'PK', currency: 'PKR', amount: 230, label: 'Rs 230' }),
+  DEFAULT: Object.freeze({ country: 'DEFAULT', currency: 'USD', amount: 1, label: '$1' }),
+});
+export const BILLING_PERIOD = 'month';
+
+// Free plan limits (founder decision 2026-12-11: "very tight free").
+export const FREE_LIMITS = Object.freeze({
+  openTasks: 5,
+  medicationReminders: 1,
+  focusMethod: 'Gentle · 15 / 3',
+});
+
+// Screens anyone can open. Safety, your own data, accessibility settings,
+// account and plan screens are never paywalled.
+const FREE_SCREENS = new Set([
+  'Setup',
+  'Home',
+  'Tasks',
+  'Quick Capture',
+  'Search',
+  'Focus',
+  'Care',
+  'Medication',
+  'Settings',
+  'Profile',
+  'More',
+  'Membership',
+  'Account',
+  'Watch',
+]);
+
+// Pro features, with the plain-language name shown on the upgrade sheet.
+export const PRO_FEATURES = Object.freeze({
+  Projects: 'Projects',
+  Project: 'Projects',
+  Course: 'The 30-lesson course',
+  Videos: 'Daily Lift mini-reels',
+  SavedLessons: 'Saved lessons',
+  Discover: 'Discover ideas',
+  Tomorrow: 'Next-day planner',
+  Workday: 'Workday map',
+  Sleep: 'Sleep rhythm',
+  Circle: 'Accountability circle',
+  Routine: 'Routines',
+  History: 'Focus history',
+  'AI Assistant': 'Make-it-smaller planner',
+  Music: 'Focus sounds and music',
+  Connections: 'Connections',
+  focusMethods: 'All focus rhythms (5, 25, 45 and 50 minutes)',
+  focusSounds: 'Focus soundscapes',
+  focusVoice: 'Coach voice',
+  focusLock: 'Focus Lock',
+  atmospheres: 'Visual atmospheres',
+  moreTasks: 'Unlimited tasks',
+  moreMeds: 'More medication reminders',
+});
+
+export function isProScreen(page) {
+  if (FREE_SCREENS.has(page)) return false;
+  return Object.prototype.hasOwnProperty.call(PRO_FEATURES, page);
+}
+
+export function featureLabel(feature) {
+  return PRO_FEATURES[feature] || 'Morrow Pro';
+}
+
+// Pakistan is detected from the device's own settings only (no network lookup).
+// The payment provider decides the final charge from the buyer's billing country.
+export function detectCountry({ timeZone = '', languages = [] } = {}) {
+  if (timeZone === 'Asia/Karachi') return 'PK';
+  if (languages.some((lang) => /-PK$/i.test(String(lang)))) return 'PK';
+  return 'DEFAULT';
+}
+
+export function priceFor(country) {
+  return PRICES[country] || PRICES.DEFAULT;
+}
+
+export function priceLine(country) {
+  return `${priceFor(country).label} / ${BILLING_PERIOD}`;
+}
+
+export function defaultPlan() {
+  return { version: 1, tier: 'free', source: 'none', referralCode: '', referralSavedAt: '' };
+}
+
+export function normalizePlan(value) {
+  const base = defaultPlan();
+  if (!value || typeof value !== 'object') return base;
+  const tier = value.tier === 'pro' ? 'pro' : 'free';
+  const source = ['none', 'purchase', 'preview'].includes(value.source) ? value.source : 'none';
+  const referral = normalizeReferralCode(value.referralCode);
+  return {
+    ...base,
+    tier: tier === 'pro' && source !== 'none' ? 'pro' : 'free',
+    source: tier === 'pro' ? source : 'none',
+    referralCode: referral.ok ? referral.code : '',
+    referralSavedAt: referral.ok && typeof value.referralSavedAt === 'string' ? value.referralSavedAt : '',
+  };
+}
+
+export function isPro(plan) {
+  return normalizePlan(plan).tier === 'pro';
+}
+
+// Referral codes look like MORROW-7KQ2XD: 6 letters/digits without look-alikes
+// (no 0/O, 1/I/L). The server checks a code is real; this only checks the shape.
+const REFERRAL_BODY = /^[A-HJ-KM-NP-Z2-9]{6}$/;
+export function normalizeReferralCode(input) {
+  const raw = String(input ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, '');
+  if (!raw) return { ok: false, code: '', reason: 'empty' };
+  const body = raw.startsWith('MORROW-') ? raw.slice(7) : raw.replace(/^MORROW/, '');
+  if (!REFERRAL_BODY.test(body)) return { ok: false, code: '', reason: 'format' };
+  return { ok: true, code: 'MORROW-' + body, reason: '' };
+}
+
+export function canAddTask(plan, openTaskCount) {
+  return isPro(plan) || openTaskCount < FREE_LIMITS.openTasks;
+}
+
+export function canAddMedication(plan, reminderCount) {
+  return isPro(plan) || reminderCount < FREE_LIMITS.medicationReminders;
+}
+
+export function canUseFocusMethod(plan, method) {
+  return isPro(plan) || method === FREE_LIMITS.focusMethod;
+}
+
+// Local Pro previews exist only for development and testing, never on a public host.
+export function previewAllowed(hostname) {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || /\.(localhost|test)$/.test(hostname);
+}

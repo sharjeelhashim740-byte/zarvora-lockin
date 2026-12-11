@@ -19,6 +19,23 @@ import { planSteps } from './features/planner/logic.js';
 import { icon, iconNames } from './ui/icons.js';
 import { renderHtml, insertHtml, installLegacyRenderBridge, sanitizeExistingTree } from './ui/render.js';
 import { installActions } from './ui/actions.js';
+import {
+  PLAN_STORAGE_KEY,
+  FREE_LIMITS,
+  BILLING_PERIOD,
+  canAddMedication,
+  canAddTask,
+  canUseFocusMethod,
+  detectCountry,
+  featureLabel,
+  isPro,
+  isProScreen,
+  normalizePlan,
+  normalizeReferralCode,
+  previewAllowed,
+  priceFor,
+  priceLine,
+} from './core/plan.js';
 
 window.MorrowSecurity = { escapeHtml, parseBackup };
 window.MorrowBrand = BRAND;
@@ -41,6 +58,57 @@ window.MorrowTimer = { formatSeconds };
 window.MorrowPlanner = { planSteps };
 window.MorrowIcons = { icon, iconNames };
 window.MorrowRender = { renderHtml, insertHtml, installLegacyRenderBridge, sanitizeExistingTree };
+
+function readPlan() {
+  try {
+    return normalizePlan(JSON.parse(localStorage.getItem(PLAN_STORAGE_KEY) || 'null'));
+  } catch {
+    return normalizePlan(null);
+  }
+}
+function writePlan(plan) {
+  const clean = normalizePlan(plan);
+  try {
+    localStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify(clean));
+  } catch {
+    window.dispatchEvent(
+      new CustomEvent('morrow:storage-warning', { detail: { message: 'Morrow could not save your plan choice.' } }),
+    );
+  }
+  return clean;
+}
+const country = detectCountry({
+  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+  languages: navigator.languages || [navigator.language || ''],
+});
+// The client only *reads* Pro. Until the payment server verifies purchases, the only
+// way to unlock it is a local preview on a development host (for testing).
+window.MorrowPlan = Object.freeze({
+  FREE_LIMITS,
+  BILLING_PERIOD,
+  country,
+  price: priceFor(country),
+  priceLine: priceLine(country),
+  read: readPlan,
+  isPro: () => isPro(readPlan()),
+  isProScreen,
+  featureLabel,
+  canAddTask: (openCount) => canAddTask(readPlan(), openCount),
+  canAddMedication: (count) => canAddMedication(readPlan(), count),
+  canUseFocusMethod: (method) => canUseFocusMethod(readPlan(), method),
+  normalizeReferralCode,
+  saveReferralCode(input) {
+    const result = normalizeReferralCode(input);
+    if (result.ok) writePlan({ ...readPlan(), referralCode: result.code, referralSavedAt: new Date().toISOString() });
+    return result;
+  },
+  clearReferralCode: () => writePlan({ ...readPlan(), referralCode: '', referralSavedAt: '' }),
+  previewAllowed: previewAllowed(location.hostname),
+  setPreview(on) {
+    if (!previewAllowed(location.hostname)) return readPlan();
+    return writePlan({ ...readPlan(), tier: on ? 'pro' : 'free', source: on ? 'preview' : 'none' });
+  },
+});
 
 function loadClassicScript(source) {
   return new Promise((resolve, reject) => {
@@ -102,10 +170,14 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 document.addEventListener('keydown', (event) => {
-  const dialog = document.getElementById('modal');
-  if (!dialog?.classList.contains('show')) return;
+  // The Pro sheet can open on top of Quick capture, so handle the topmost dialog.
+  const dialog = ['proModal', 'modal']
+    .map((id) => document.getElementById(id))
+    .find((d) => d?.classList.contains('show'));
+  if (!dialog) return;
   if (event.key === 'Escape') {
-    window.closeModal?.();
+    if (dialog.id === 'proModal') window.mProClose?.();
+    else window.closeModal?.();
     return;
   }
   if (event.key !== 'Tab') return;

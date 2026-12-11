@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import {
+  canAddMedication,
+  canAddTask,
+  canUseFocusMethod,
+  detectCountry,
+  FREE_LIMITS,
+  isPro,
+  isProScreen,
+  normalizePlan,
+  normalizeReferralCode,
+  previewAllowed,
+  priceLine,
+} from '../../src/core/plan.js';
+
+const free = normalizePlan({});
+const pro = normalizePlan({ tier: 'pro', source: 'purchase' });
+
+describe('pricing', () => {
+  it('charges Rs 230 a month in Pakistan and $1 elsewhere', () => {
+    expect(priceLine(detectCountry({ timeZone: 'Asia/Karachi' }))).toBe('Rs 230 / month');
+    expect(priceLine(detectCountry({ timeZone: 'Europe/London', languages: ['ur-PK'] }))).toBe('Rs 230 / month');
+    expect(priceLine(detectCountry({ timeZone: 'America/New_York', languages: ['en-US'] }))).toBe('$1 / month');
+    expect(priceLine(detectCountry())).toBe('$1 / month');
+  });
+});
+
+describe('plan state', () => {
+  it('defaults to free and refuses unverifiable Pro', () => {
+    expect(isPro(free)).toBe(false);
+    expect(isPro(null)).toBe(false);
+    expect(isPro({ tier: 'pro' })).toBe(false);
+    expect(isPro({ tier: 'pro', source: 'made-up' })).toBe(false);
+    expect(isPro(pro)).toBe(true);
+  });
+
+  it('only allows local Pro previews on development hosts', () => {
+    expect(previewAllowed('localhost')).toBe(true);
+    expect(previewAllowed('127.0.0.1')).toBe(true);
+    expect(previewAllowed('morrow.test')).toBe(true);
+    expect(previewAllowed('morrow.app')).toBe(false);
+    expect(previewAllowed('localhost.evil.com')).toBe(false);
+  });
+});
+
+describe('free limits', () => {
+  it('caps open tasks, medication reminders and focus rhythms on Free only', () => {
+    expect(canAddTask(free, FREE_LIMITS.openTasks - 1)).toBe(true);
+    expect(canAddTask(free, FREE_LIMITS.openTasks)).toBe(false);
+    expect(canAddTask(pro, 500)).toBe(true);
+    expect(canAddMedication(free, 0)).toBe(true);
+    expect(canAddMedication(free, 1)).toBe(false);
+    expect(canAddMedication(pro, 9)).toBe(true);
+    expect(canUseFocusMethod(free, 'Gentle · 15 / 3')).toBe(true);
+    expect(canUseFocusMethod(free, 'Pomodoro · 25 / 5')).toBe(false);
+    expect(canUseFocusMethod(pro, 'Pomodoro · 25 / 5')).toBe(true);
+  });
+
+  it('never paywalls safety, data, settings or the plan screens', () => {
+    for (const page of ['Care', 'Medication', 'Settings', 'Home', 'Tasks', 'Focus', 'Membership', 'Account', 'Setup']) {
+      expect(isProScreen(page)).toBe(false);
+    }
+    for (const page of ['Course', 'Videos', 'Projects', 'Tomorrow', 'Sleep', 'Circle', 'History', 'AI Assistant']) {
+      expect(isProScreen(page)).toBe(true);
+    }
+    expect(isProScreen('Unknown')).toBe(false);
+  });
+});
+
+describe('referral codes', () => {
+  it('accepts tidy codes in any common shape', () => {
+    expect(normalizeReferralCode('morrow-7kq2xd')).toEqual({ ok: true, code: 'MORROW-7KQ2XD', reason: '' });
+    expect(normalizeReferralCode(' 7KQ2XD ').code).toBe('MORROW-7KQ2XD');
+    expect(normalizeReferralCode('MORROW7KQ2XD').code).toBe('MORROW-7KQ2XD');
+  });
+
+  it('rejects empty, look-alike characters and unsafe input', () => {
+    expect(normalizeReferralCode('').reason).toBe('empty');
+    expect(normalizeReferralCode('MORROW-0O1IL2').ok).toBe(false);
+    expect(normalizeReferralCode('<script>').ok).toBe(false);
+    expect(normalizeReferralCode('MORROW-ABC').ok).toBe(false);
+  });
+
+  it('drops a malformed stored code', () => {
+    expect(normalizePlan({ referralCode: 'bad<code>' }).referralCode).toBe('');
+    expect(normalizePlan({ referralCode: 'morrow-7kq2xd', referralSavedAt: '2026-12-11' }).referralCode).toBe(
+      'MORROW-7KQ2XD',
+    );
+  });
+});

@@ -3059,3 +3059,189 @@ body[data-theme='low'] *::after {
   animation: none !important;
   transition: none !important;
 }
+
+/* ---- Morrow Free / Pro ------------------------------------------------------- */
+.m-pro-sheet {
+  max-height: 88%;
+  overflow: auto;
+}
+.m-pro-lead {
+  margin: 12px 0 10px;
+  color: var(--text, #f2f4ea);
+  line-height: 1.55;
+}
+.m-pro-list {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  line-height: 1.55;
+  font-size: 14px;
+  color: #c9cfbd;
+}
+.m-pro-list li::marker {
+  color: var(--lime, #c2f33b);
+}
+.m-pro-price {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0 14px;
+}
+.m-pro-price strong {
+  font:
+    800 22px Manrope,
+    sans-serif;
+  color: var(--lime, #c2f33b);
+  font-variant-numeric: tabular-nums;
+}
+.m-pro-price span {
+  color: #9aa18d;
+  font-size: 13px;
+}
+.m-pro-cta {
+  width: 100%;
+}
+.m-pro-later,
+.m-pro-account,
+.m-pro-preview {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 44px;
+}
+.m-pro-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 4px 0 12px;
+}
+.m-pro-hero .m-pro-big {
+  margin: 6px 0 8px;
+  font:
+    800 40px Manrope,
+    sans-serif;
+  letter-spacing: -1px;
+  color: var(--lime, #c2f33b);
+  font-variant-numeric: tabular-nums;
+}
+.m-pro-hero .m-pro-big span {
+  margin-left: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #9aa18d;
+}
+.m-pro-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.m-pro-col {
+  border-color: color-mix(in srgb, var(--lime, #c2f33b) 45%, transparent);
+}
+@media (max-width: 420px) {
+  .m-pro-compare {
+    grid-template-columns: 1fr;
+  }
+}
+.m-pro-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.m-pro-entry strong {
+  display: block;
+  margin-top: 4px;
+}
+.m-pro-entry-actions,
+.m-account-actions,
+.m-referral-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.m-referral-row .morrow-field {
+  flex: 1 1 160px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.m-referral-saved strong {
+  display: block;
+  margin: 4px 0;
+  font:
+    800 20px Manrope,
+    sans-serif;
+  letter-spacing: 1px;
+  color: var(--lime, #c2f33b);
+}
+.m-account-actions {
+  margin-top: 12px;
+}
+.m-account input:disabled,
+.m-account button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Free plan: a small PRO tag on anything that opens a Pro screen or option. */
+body.m-free
+  :is(
+    [data-morrow-action-click*="go('Projects')"],
+    [data-morrow-action-click*="go('Course')"],
+    [data-morrow-action-click*="go('Videos')"],
+    [data-morrow-action-click*="go('Tomorrow')"],
+    [data-morrow-action-click*="go('Workday')"],
+    [data-morrow-action-click*="go('Sleep')"],
+    [data-morrow-action-click*="go('Circle')"],
+    [data-morrow-action-click*="go('Routine')"],
+    [data-morrow-action-click*="go('History')"],
+    [data-morrow-action-click*="go('AI Assistant')"],
+    [data-morrow-action-click*="go('Music')"],
+    [data-morrow-action-click*='chooseSound('],
+    [data-morrow-action-click*='mToggleFocusLock()']
+  ):not(.navitem) {
+  position: relative;
+}
+body.m-free
+  :is(
+    [data-morrow-action-click*="go('Course')"],
+    [data-morrow-action-click*="go('Videos')"],
+    [data-morrow-action-click*="go('Tomorrow')"],
+    [data-morrow-action-click*="go('Workday')"],
+    [data-morrow-action-click*="go('Sleep')"],
+    [data-morrow-action-click*="go('Circle')"],
+    [data-morrow-action-click*="go('Routine')"],
+    [data-morrow-action-click*="go('History')"],
+    [data-morrow-action-click*="go('AI Assistant')"],
+    [data-morrow-action-click*="go('Music')"],
+    [data-morrow-action-click*='chooseSound('],
+    [data-morrow-action-click*='mToggleFocusLock()']
+  ):not(.navitem)::after {
+  content: 'PRO';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font:
+    800 9px/1.4 Manrope,
+    sans-serif;
+  letter-spacing: 0.6px;
+  color: #10110d;
+  background: var(--lime, #c2f33b);
+  pointer-events: none;
+}
+body.m-free .navitem[data-morrow-action-click*="go('Projects')"] .navicon {
+  position: relative;
+}
+body.m-free .navitem[data-morrow-action-click*="go('Projects')"] .navicon::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime, #c2f33b);
+}

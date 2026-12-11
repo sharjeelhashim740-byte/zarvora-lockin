@@ -5,6 +5,7 @@ const files = [
   'src/features/legacy-app/base-app.js',
   'src/features/legacy-app/morrow.js',
   'src/features/legacy-app/overrides.js',
+  'src/features/legacy-app/pro.js',
 ];
 const safeProperties = new Set([
   'align-items',

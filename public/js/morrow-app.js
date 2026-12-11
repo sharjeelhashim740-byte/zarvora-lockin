@@ -1291,6 +1291,12 @@ function mHomeHTML() {
     <div class="m-home-shortcuts"><button onclick="go('Videos')"><span>▶</span>Daily Lift</button><button onclick="go('Tomorrow')"><span>☼</span>Tomorrow</button><button onclick="go('Music')"><span>♫</span>Focus sounds</button></div>
   </div>`;
 }
+function mProEntryCard() {
+  const plan = window.MorrowPlan;
+  if (!plan) return '';
+  const pro = plan.isPro();
+  return `<div class="morrow-plan m-pro-entry"><div><div class="eyetag">${pro ? 'YOUR PLAN · PRO' : 'MORROW PRO'}</div><strong>${pro ? 'Everything is unlocked' : 'Unlock everything for ' + mEsc(plan.priceLine)}</strong></div><div class="m-pro-entry-actions"><button class="toggle" onclick="go('Membership')">${pro ? 'Your plan' : 'See Pro'}</button><button class="toggle" onclick="go('Account')">Sign in</button></div></div>`;
+}
 function mRoleLabel() {
   return mProfile.role || 'Everyday focus';
 }
@@ -1381,10 +1387,10 @@ function mDecorateScreenMarkup(markup) {
     markup = markup
       .replace('Your space', 'Tools & options')
       .replace('The right tool for this moment.', 'Your focus tools, plans, and personal settings.');
-    markup += `<div class="morrow-kicker">Build your Morrow workspace</div><div class="morrow-grid">${mActionCard('▶', 'Focus', 'Choose a method and a voice.', 'Focus')}${mActionCard('✧', '30-day course', 'Learn one practical tool at a time.', 'Course')}${mActionCard('◷', 'Workday map', 'Make the day less blank.', 'Workday')}${mActionCard('☾', 'Sleep rhythm', 'Set your own wind-down and wake reminders.', 'Sleep')}${mActionCard('◎', 'Accountability circle', 'Share only what you choose.', 'Circle')}${mActionCard('♥', 'Care & safety', 'Your trusted contact and local support.', 'Care')}${mActionCard('♧', 'Profile & goals', 'Tune Morrow to your life.', 'Profile')}${mActionCard('◉', 'Membership', 'Compare Free and Plus previews.', 'Membership')}</div><div class="morrow-banner"><strong>Make the app feel right</strong><p>Choose Sunlit, Rain Room, Golden Hour, or Night Sky in settings. Each scene changes the workspace light and atmosphere. It is a visual mood, not live weather.</p></div>`;
+    markup += `${mProEntryCard()}<div class="morrow-kicker">Build your Morrow workspace</div><div class="morrow-grid">${mActionCard('▶', 'Focus', 'Choose a method and a voice.', 'Focus')}${mActionCard('✧', '30-day course', 'Learn one practical tool at a time.', 'Course')}${mActionCard('◷', 'Workday map', 'Make the day less blank.', 'Workday')}${mActionCard('☾', 'Sleep rhythm', 'Set your own wind-down and wake reminders.', 'Sleep')}${mActionCard('◎', 'Accountability circle', 'Share only what you choose.', 'Circle')}${mActionCard('♥', 'Care & safety', 'Your trusted contact and local support.', 'Care')}${mActionCard('♧', 'Profile & goals', 'Tune Morrow to your life.', 'Profile')}${mActionCard('◉', 'Membership', 'Compare Free and Plus previews.', 'Membership')}</div><div class="morrow-banner"><strong>Make the app feel right</strong><p>Choose Sunlit, Rain Room, Golden Hour, or Night Sky in settings. Each scene changes the workspace light and atmosphere. It is a visual mood, not live weather.</p></div>`;
   }
   if (page === 'Settings')
-    markup += `<div class="morrow-kicker">Morrow workspace</div><button class="card med-row" style="width:100%;text-align:left;color:inherit;cursor:pointer" onclick="go('Profile')"><div><div class="taskname">Personal details and goals</div><div class="meta">${mEsc(mRoleLabel())} · ${mEsc(mFriendlyGoal())}</div></div><span class="lime">↗</span></button><div class="card priority m-weather-settings"><div class="taskname">Set the atmosphere</div><div class="meta">Choose a light-and-motion scene for every screen. It is a visual mood, not live weather, and it stays still in quiet or low-stimulation mode.</div><div class="m-weather-picker" role="group" aria-label="Choose your visual atmosphere">${[
+    markup += `${mProEntryCard()}<div class="morrow-kicker">Morrow workspace</div><button class="card med-row" style="width:100%;text-align:left;color:inherit;cursor:pointer" onclick="go('Profile')"><div><div class="taskname">Personal details and goals</div><div class="meta">${mEsc(mRoleLabel())} · ${mEsc(mFriendlyGoal())}</div></div><span class="lime">↗</span></button><div class="card priority m-weather-settings"><div class="taskname">Set the atmosphere</div><div class="meta">Choose a light-and-motion scene for every screen. It is a visual mood, not live weather, and it stays still in quiet or low-stimulation mode.</div><div class="m-weather-picker" role="group" aria-label="Choose your visual atmosphere">${[
       ['clear', 'Sunlit', 'Soft light and floating motes'],
       ['rain', 'Rain room', 'Falling rain and water glow'],
       ['dusk', 'Golden hour', 'Warm horizon and fireflies'],
@@ -1840,19 +1846,6 @@ function mSaveCare() {
   };
   mWrite();
   toast('Your care contacts are saved on this device');
-  render();
-}
-function mMembershipHTML() {
-  return mPage(
-    'A sustainable way to support Morrow',
-    'Core support stays useful on the free plan. Paid care visits are always separate.',
-    `<div class="morrow-pillrow"><button class="toggle ${mTierPreview === 'free' ? 'active' : ''}" onclick="mSelectTier('free')">Free preview</button><button class="toggle ${mTierPreview === 'plus' ? 'active' : ''}" onclick="mSelectTier('plus')">Plus preview</button></div><div class="morrow-plan"><div class="eyetag">FREE · EVERYDAY SUPPORT</div><h3>Enough to make a start</h3><p>Quick capture, focus timers, basic soundscapes, the 30-day course, Daily Lift, routines, and safety contacts.</p><span class="small">No payment required in the prototype.</span></div><div class="morrow-plan"><div class="eyetag">MORROW PLUS · PRODUCT CONCEPT</div><h3>More ways to personalize</h3><p>Additional voice packs, study/work tracks, visual atmospheres, richer reports, expanded learning, and future health connections after consent.</p><span class="small">Designed for a low, region-adjusted price. Final price and payment terms are not set.</span><button class="primary-wide" style="width:100%;margin-top:11px" onclick="mSelectTier('plus')">Preview Plus features</button></div><div class="morrow-banner"><strong>Nothing is being sold here</strong><p>This prototype has no checkout, subscription, payment provider, clinician marketplace, or purchase flow. Core safety and focus tools are not locked behind a purchase.</p><button class="toggle" onclick="go('More')">Back to your workspace ↗</button></div>`,
-  );
-}
-function mSelectTier(tier) {
-  mTierPreview = tier;
-  mWrite();
-  toast(tier === 'plus' ? 'Plus feature preview selected · no charge' : 'Free preview selected');
   render();
 }
 function mVoiceList() {
@@ -2705,3 +2698,280 @@ mFocusHTML = function () {
       <div class="morrow-voice"><div class="row"><div><div class="eyetag">OPTIONAL COACH VOICE</div><div class="meta">Choose a device voice. Spoken cues stay off unless you turn them on.</div></div><span class="lime">♫</span></div><label class="small" for="mVoiceSelect">Focus voice</label><select class="morrow-field" id="mVoiceSelect" onchange="mChooseVoice(this.value)"><option value="">Device default voice</option>${options}</select><label class="small mVoiceToggle"><input type="checkbox" ${mVoicePrompts ? 'checked' : ''} onchange="mToggleVoicePrompts(this.checked)"> Speak brief start, return, and finish cues</label><button class="toggle" style="margin-top:8px" onclick="mPreviewVoice()">Preview selected voice</button></div>`,
   );
 };
+
+// Morrow Free / Pro layer for the legacy screens.
+// Rules live in src/core/plan.js (window.MorrowPlan); this file only applies them:
+// it routes Pro screens to the upgrade sheet, enforces Free limits at the point of
+// action, and renders the Pro and Account screens. Safety, data export and
+// accessibility settings are never gated.
+
+const mPlan = window.MorrowPlan;
+const mProGated = () => !!mPlan && !mPlan.isPro();
+let mProReturnFocus = null;
+
+function mProSheetHTML(feature, reason) {
+  const label = mEsc(mPlan.featureLabel(feature));
+  const lead =
+    reason === 'tasks'
+      ? `Free holds ${mPlan.FREE_LIMITS.openTasks} open tasks. Your thought is still in the box. Finish a task, or go Pro for unlimited tasks.`
+      : reason === 'meds'
+        ? `Free includes ${mPlan.FREE_LIMITS.medicationReminders} medication reminder. Pro lets you add more.`
+        : `${label} is part of Morrow Pro.`;
+  return `<div class="row"><b id="proHeading">Morrow Pro</b><button class="circle" aria-label="Close" onclick="mProClose()">×</button></div>
+    <p class="m-pro-lead">${lead}</p>
+    <ul class="m-pro-list">
+      <li>Unlimited tasks and projects</li>
+      <li>Every focus rhythm, soundscape, coach voice and Focus Lock</li>
+      <li>30-lesson course, Daily Lift and the make-it-smaller planner</li>
+      <li>Next-day planner, routines, sleep rhythm and focus history</li>
+    </ul>
+    <p class="m-pro-price"><strong>${mEsc(mPlan.priceLine)}</strong><span>Cancel anytime</span></p>
+    <button class="primary-wide m-pro-cta" onclick="mProClose(); go('Membership')">See Morrow Pro</button>
+    <button class="toggle m-pro-later" onclick="mProClose()">Not now</button>`;
+}
+
+function mProOpen(feature, reason) {
+  const modal = document.getElementById('proModal');
+  const sheet = document.getElementById('proSheet');
+  if (!modal || !sheet) return;
+  mProReturnFocus = document.activeElement;
+  sheet.innerHTML = mProSheetHTML(feature, reason);
+  modal.setAttribute('aria-hidden', 'false');
+  modal.classList.add('show');
+  setTimeout(() => sheet.querySelector('.m-pro-cta')?.focus(), 60);
+}
+
+function mProClose() {
+  const modal = document.getElementById('proModal');
+  if (!modal) return;
+  modal.classList.remove('show');
+  modal.setAttribute('aria-hidden', 'true');
+  mProReturnFocus?.focus?.();
+}
+
+// ---- Routing: Pro screens open the upgrade sheet instead -------------------------
+const mProBaseGo = go;
+go = function (p) {
+  if (mProGated() && mPlan.isProScreen(p)) {
+    mProOpen(p);
+    return;
+  }
+  mProBaseGo(p);
+};
+
+function mProApplyFreeDefaults() {
+  if (!mProGated()) return;
+  if (!running && !mPlan.canUseFocusMethod(mFocusMethod)) {
+    mFocusMethod = mPlan.FREE_LIMITS.focusMethod;
+    mIsBreak = false;
+    selectedMinutes = mMethods[mFocusMethod].focus;
+    secs = selectedMinutes * 60;
+  }
+  mVoicePrompts = false;
+  mFocusLocked = false;
+  mWeather = 'clear';
+}
+
+const mProBaseRender = render;
+render = function () {
+  // A Pro screen can be restored from storage; Free users land on Home instead.
+  if (mProGated() && mPlan.isProScreen(page)) page = 'Home';
+  mProApplyFreeDefaults();
+  document.body.classList.toggle('m-free', mProGated());
+  if (page === 'Account') {
+    mProBaseRender.call(this);
+    document.getElementById('content').innerHTML = mAccountHTML();
+    return;
+  }
+  mProBaseRender.call(this);
+};
+
+// ---- Free limits, checked where the action happens ------------------------------
+const mOpenTaskCount = () => tasks.filter((task) => !done.has(task.id)).length;
+
+const mProBaseSaveCapture = saveCapture;
+saveCapture = function () {
+  const text = document.getElementById('captureText')?.value.trim();
+  if (text && !mPlan.canAddTask(mOpenTaskCount())) {
+    mProOpen('moreTasks', 'tasks');
+    return;
+  }
+  mProBaseSaveCapture();
+};
+
+const mProBaseAttachFile = attachFile;
+attachFile = function (input) {
+  if (!mPlan.canAddTask(mOpenTaskCount())) {
+    if (input) input.value = '';
+    mProOpen('moreTasks', 'tasks');
+    return;
+  }
+  mProBaseAttachFile(input);
+};
+
+const mProBaseAddMed = addMed;
+addMed = function () {
+  if (!mPlan.canAddMedication((meds || []).length)) {
+    mProOpen('moreMeds', 'meds');
+    return;
+  }
+  mProBaseAddMed();
+};
+
+const mProBaseAddProject = addProject;
+addProject = function () {
+  if (mProGated()) return mProOpen('Projects');
+  mProBaseAddProject();
+};
+
+const mProBaseSetFocusMethod = mSetFocusMethod;
+mSetFocusMethod = function (method) {
+  if (!mPlan.canUseFocusMethod(method)) {
+    mProOpen('focusMethods');
+    render();
+    return;
+  }
+  mProBaseSetFocusMethod(method);
+};
+
+const mProBaseStartFive = startFive;
+startFive = function () {
+  if (mProGated()) return mProOpen('focusMethods');
+  mProBaseStartFive();
+};
+
+const mProBaseChooseSound = chooseSound;
+chooseSound = function (kind) {
+  if (mProGated()) return mProOpen('focusSounds');
+  mProBaseChooseSound(kind);
+};
+
+// Free focus blocks are silent: the timer works, soundscapes are Pro.
+const mProBaseStartSound = startSound;
+startSound = function () {
+  if (mProGated()) {
+    if (!running) mProOpen('focusSounds');
+    return Promise.resolve();
+  }
+  return mProBaseStartSound();
+};
+
+const mProBaseChooseVoice = mChooseVoice;
+mChooseVoice = function (uri) {
+  if (mProGated()) {
+    mProOpen('focusVoice');
+    render();
+    return;
+  }
+  mProBaseChooseVoice(uri);
+};
+
+const mProBaseToggleVoicePrompts = mToggleVoicePrompts;
+mToggleVoicePrompts = function (on) {
+  if (mProGated() && on) {
+    mProOpen('focusVoice');
+    render();
+    return;
+  }
+  mProBaseToggleVoicePrompts(on);
+};
+
+const mProBasePreviewVoice = mPreviewVoice;
+mPreviewVoice = function () {
+  if (mProGated()) return mProOpen('focusVoice');
+  mProBasePreviewVoice();
+};
+
+const mProBaseToggleFocusLock = mToggleFocusLock;
+mToggleFocusLock = function () {
+  if (mProGated() && !mFocusLocked) return mProOpen('focusLock');
+  mProBaseToggleFocusLock();
+};
+
+const mProBaseSetWeather = mSetWeather;
+mSetWeather = function (weather) {
+  if (mProGated() && weather !== 'clear') return mProOpen('atmospheres');
+  mProBaseSetWeather(weather);
+};
+
+// ---- Pro and Account screens ------------------------------------------------------
+function mProCheckout() {
+  toast('Payments open soon. Nothing has been charged.');
+}
+
+function mProTogglePreview() {
+  if (!mPlan.previewAllowed) return;
+  const on = !mPlan.isPro();
+  mPlan.setPreview(on);
+  toast(on ? 'Pro preview on (this device only)' : 'Back to Free');
+  render();
+}
+
+function mProSaveReferral() {
+  const input = document.getElementById('mReferralInput');
+  const result = mPlan.saveReferralCode(input ? input.value : '');
+  if (!result.ok) {
+    toast(
+      result.reason === 'empty'
+        ? 'Type the code your friend shared'
+        : 'That code does not look right. It looks like MORROW-7KQ2XD.',
+    );
+    return;
+  }
+  toast('Referral code saved');
+  render();
+}
+
+function mProClearReferral() {
+  mPlan.clearReferralCode();
+  toast('Referral code removed');
+  render();
+}
+
+function mReferralBlock() {
+  const plan = mPlan.read();
+  const saved = plan.referralCode
+    ? `<div class="m-referral-saved" role="status"><span class="eyetag">CODE SAVED</span><strong>${mEsc(plan.referralCode)}</strong><p>Your first month of Pro is discounted when you upgrade.</p><button class="toggle" onclick="mProClearReferral()">Remove code</button></div>`
+    : `<label class="small" for="mReferralInput">Referral code</label><div class="m-referral-row"><input class="morrow-field" id="mReferralInput" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MORROW-7KQ2XD" onkeydown="if (event.key === 'Enter') mProSaveReferral()"><button class="toggle" onclick="mProSaveReferral()">Apply</button></div>`;
+  return `<div class="morrow-plan m-referral"><div class="eyetag">HAVE A REFERRAL CODE?</div><h3>Get your first month discounted</h3><p>A friend who uses Morrow can share their code with you.</p>${saved}</div>`;
+}
+
+function mMembershipHTML() {
+  const pro = mPlan.isPro();
+  const plan = mPlan.read();
+  const status = pro
+    ? `<div class="m-pro-status"><span class="eyetag">YOUR PLAN</span><strong>Morrow Pro${plan.source === 'preview' ? ' · preview on this device' : ''}</strong></div>`
+    : `<div class="m-pro-status"><span class="eyetag">YOUR PLAN</span><strong>Free</strong></div>`;
+  const preview = mPlan.previewAllowed
+    ? `<button class="toggle m-pro-preview" onclick="mProTogglePreview()">${pro ? 'Developer: switch back to Free' : 'Developer: preview Pro on this device'}</button>`
+    : '';
+  return mPage(
+    'Morrow Pro',
+    'Everything Morrow can do, for less than a cup of tea a month.',
+    `${status}
+    <div class="morrow-plan m-pro-hero"><div class="eyetag">MORROW PRO</div><p class="m-pro-big">${mEsc(mPlan.price.label)}<span>/ ${mEsc(mPlan.BILLING_PERIOD)}</span></p><p>Unlimited tasks, every focus rhythm and sound, the 30-lesson course, Daily Lift, planners, routines and history.</p>${pro ? '' : `<button class="primary-wide m-pro-cta" onclick="mProCheckout()">Go Pro · ${mEsc(mPlan.priceLine)}</button><p class="morrow-footnote">Payments are opening soon. You will not be charged today. Cancel anytime once billing starts.</p>`}</div>
+    <div class="m-pro-compare">
+      <div class="morrow-plan"><div class="eyetag">FREE</div><ul class="m-pro-list"><li>Quick capture</li><li>Up to ${mPlan.FREE_LIMITS.openTasks} open tasks</li><li>15-minute focus timer</li><li>${mPlan.FREE_LIMITS.medicationReminders} medication reminder</li></ul></div>
+      <div class="morrow-plan m-pro-col"><div class="eyetag">PRO</div><ul class="m-pro-list"><li>Unlimited tasks and projects</li><li>All focus rhythms, sounds, voice and Focus Lock</li><li>Course, Daily Lift and planner</li><li>Routines, sleep, circle and history</li><li>Visual atmospheres</li></ul></div>
+    </div>
+    <div class="morrow-banner"><strong>Always free, for everyone</strong><p>Care & Safety, helplines, your settings for comfort and accessibility, and exporting all of your data never need Pro.</p></div>
+    ${pro ? '' : mReferralBlock()}
+    <button class="toggle m-pro-account" onclick="go('Account')">Sign in or create an account</button>
+    ${preview}`,
+  );
+}
+
+function mAccountHTML() {
+  return mPage(
+    'Your account',
+    'Accounts open together with Pro payments.',
+    `<div class="morrow-plan m-account"><div class="eyetag">SIGN IN</div><h3>Keep Pro on all your devices</h3><p>Morrow works without an account. You will only need one to buy Pro and use it on more than one device.</p>
+      <label class="small" for="mAccountEmail">Email</label><input class="morrow-field" id="mAccountEmail" type="email" autocomplete="email" disabled placeholder="you@example.com">
+      <label class="small" for="mAccountPassword">Password</label><input class="morrow-field" id="mAccountPassword" type="password" autocomplete="current-password" disabled>
+      <div class="m-account-actions"><button class="primary-wide" disabled>Sign in</button><button class="toggle" disabled>Create account</button></div>
+      <p class="morrow-footnote">Sign-in is not open yet. Nothing you type here is sent anywhere.</p></div>
+    ${mReferralBlock()}
+    <div class="morrow-plan"><div class="eyetag">INVITE FRIENDS</div><h3>Your own referral code</h3><p>Once you have an account, you get a code to share. Friends who use it get their first month of Pro discounted.</p></div>
+    <button class="toggle m-pro-account" onclick="go('Membership')">See Morrow Pro</button>`,
+  );
+}
