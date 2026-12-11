@@ -81,7 +81,7 @@ describe('free limits', () => {
     for (const page of ['Care', 'Medication', 'Settings', 'Home', 'Tasks', 'Focus', 'Membership', 'Account', 'Setup']) {
       expect(isProScreen(page)).toBe(false);
     }
-    for (const page of ['Course', 'Videos', 'Projects', 'Tomorrow', 'Sleep', 'Circle', 'History', 'AI Assistant']) {
+    for (const page of ['Videos', 'Projects', 'Tomorrow', 'Sleep', 'Circle', 'History', 'AI Assistant']) {
       expect(isProScreen(page)).toBe(true);
     }
     expect(isProScreen('Unknown')).toBe(false);

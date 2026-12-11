@@ -1,13 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Zarvora Lockin: a closed padlock holding a focus-timer ring ("lock in, focus") -->
   <defs>
-    <radialGradient id="dawn" cx="50%" cy="8%" r="100%">
-      <stop offset="0" stop-color="#26341d" />
-      <stop offset="1" stop-color="#0e100d" />
+    <radialGradient id="lk-bg" cx="28%" cy="12%" r="115%">
+      <stop offset="0" stop-color="#34481f" />
+      <stop offset=".55" stop-color="#151b10" />
+      <stop offset="1" stop-color="#0a0c08" />
     </radialGradient>
+    <linearGradient id="lk-lime" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6ff86" />
+      <stop offset="1" stop-color="#a8de1e" />
+    </linearGradient>
+    <filter id="lk-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7" />
+    </filter>
   </defs>
-  <rect width="128" height="128" rx="36" fill="url(#dawn)" />
-  <circle cx="64" cy="64" r="45" fill="none" stroke="#c2f33b" stroke-opacity=".12" stroke-width="1" />
-  <path d="M31 91V42l20 24 13-16 13 16 20-24v49" fill="none" stroke="#c2f33b" stroke-linecap="round" stroke-linejoin="round" stroke-width="9" />
-  <path d="M26 98h76" fill="none" stroke="#e5f5ba" stroke-linecap="round" stroke-opacity=".86" stroke-width="3" />
-  <circle cx="64" cy="23" r="3" fill="#e5f5ba" />
+  <rect width="128" height="128" rx="30" fill="url(#lk-bg)" />
+  <rect x="1" y="1" width="126" height="126" rx="29" fill="none" stroke="#ffffff" stroke-opacity=".07" stroke-width="2" />
+  <ellipse cx="64" cy="82" rx="36" ry="24" fill="#c2f33b" opacity=".28" filter="url(#lk-glow)" />
+  <path d="M43.5 58V46a20.5 20.5 0 0 1 41 0v12" fill="none" stroke="url(#lk-lime)" stroke-width="10" stroke-linecap="round" />
+  <rect x="29" y="54" width="70" height="52" rx="17" fill="url(#lk-lime)" />
+  <rect x="38" y="58" width="52" height="5" rx="2.5" fill="#ffffff" opacity=".28" />
+  <circle cx="64" cy="80" r="13.5" fill="none" stroke="#10130b" stroke-opacity=".22" stroke-width="5" />
+  <circle cx="64" cy="80" r="13.5" fill="none" stroke="#10130b" stroke-width="5" stroke-linecap="round" stroke-dasharray="58 84.8" transform="rotate(-90 64 80)" />
+  <circle cx="64" cy="80" r="4.5" fill="#10130b" />
 </svg>

@@ -16,6 +16,19 @@ import { escapeHtml, parseBackup } from './core/security.js';
 import { BRAND } from './core/brand.js';
 import { formatSeconds } from './features/focus/timer.js';
 import { planSteps } from './features/planner/logic.js';
+import { timeCheckFor } from './features/focus/time-checks.js';
+import { LECTURES, lectureLines } from './features/course/lectures.js';
+import {
+  createNarrator,
+  rankVoices,
+  pickVoice,
+  isNaturalVoice,
+  splitIntoLines,
+  clampRate,
+  DEFAULT_RATE,
+  RATE_MIN,
+  RATE_MAX,
+} from './core/narrator.js';
 import { icon, iconNames } from './ui/icons.js';
 import { renderHtml, insertHtml, installLegacyRenderBridge, sanitizeExistingTree } from './ui/render.js';
 import { installActions } from './ui/actions.js';
@@ -61,6 +74,19 @@ window.MorrowStorage = {
 };
 window.MorrowTimer = { formatSeconds };
 window.MorrowPlanner = { planSteps };
+window.MorrowTimeChecks = { timeCheckFor };
+window.MorrowLectures = { LECTURES, lectureLines };
+window.MorrowVoice = Object.freeze({
+  createNarrator,
+  rankVoices,
+  pickVoice,
+  isNaturalVoice,
+  splitIntoLines,
+  clampRate,
+  DEFAULT_RATE,
+  RATE_MIN,
+  RATE_MAX,
+});
 window.MorrowIcons = { icon, iconNames };
 window.MorrowRender = { renderHtml, insertHtml, installLegacyRenderBridge, sanitizeExistingTree };
 
@@ -150,6 +176,15 @@ async function apiCall(path, { method = 'GET', body } = {}) {
   }
   return { ok: response.ok, status: response.status, data, error: data.error || 'Something went wrong.' };
 }
+// The downloadable apps (Windows, Mac, Android) expose a small bridge; it is absent on the web.
+const nativeApp = window.lockinNative && typeof window.lockinNative.signIn === 'function' ? window.lockinNative : null;
+if (nativeApp?.onSignedIn) {
+  nativeApp.onSignedIn(async () => {
+    await refreshAccount();
+    window.dispatchEvent(new CustomEvent('lockin:app-signed-in'));
+  });
+}
+
 async function refreshAccount() {
   const health = await apiCall('/api/health');
   // A static host may answer any path with the app page, so insist on the real JSON reply.
@@ -178,6 +213,22 @@ window.MorrowAccount = Object.freeze({
     signIn: accountState.signIn,
   }),
   refresh: refreshAccount,
+  // In the downloadable apps Google sign-in happens in the person's normal browser (see beginSignIn).
+  isNativeApp: !!nativeApp,
+  // Starts sign-in. Web: a full-page trip to Google. Apps: resolves with the code to approve in the browser.
+  beginSignIn(referralCode) {
+    if (nativeApp) return nativeApp.signIn();
+    location.assign(this.signInUrl(referralCode));
+    return null;
+  },
+  // Approves a code shown by a downloadable app, from a browser that is signed in.
+  async approveLink(code) {
+    return apiCall('/api/link/approve', { method: 'POST', body: { code } });
+  },
+  openExternal(url) {
+    if (nativeApp) nativeApp.openExternal(url);
+    else window.open(url, '_blank', 'noopener');
+  },
   // Google sign-in is a full-page trip to Google and back; a referral code is carried along for new accounts.
   signInUrl(referralCode) {
     const query = new URLSearchParams({ return: location.pathname });
@@ -199,6 +250,12 @@ window.MorrowAccount = Object.freeze({
     if (result.ok && !/^https?:\/\//.test(String(result.data.redirectUrl || ''))) {
       return { ok: false, error: 'The payment page could not be opened.' };
     }
+    return result;
+  },
+  // One free Pro week per Google account; the server decides and records it.
+  async startTrial() {
+    const result = await apiCall('/api/trial', { method: 'POST', body: {} });
+    if (result.ok && result.data.email) applyProfile(result.data);
     return result;
   },
   async orderStatus(orderId) {

@@ -8,6 +8,7 @@ import { createPaymentStore } from './payments.js';
 const SESSION_COOKIE = 'lockin_session';
 const SESSION_DAYS = 30;
 const DELETE_WINDOW_MS = 10 * 60_000; // deleting an account needs a sign-in from the last 10 minutes
+const TRIAL_DAYS = 7; // one free Pro week per Google account
 const MAX_JSON = 8 * 1024;
 const REFERRAL_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const GOOGLE_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -123,8 +124,14 @@ export function createApp({
   }
 
   // ---------------------------------------------------------------- accounts
+  function sessionToken(request) {
+    // Browsers use the HttpOnly cookie; the downloadable apps send their own session as a bearer token.
+    const bearer = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('authorization') || '');
+    return bearer ? bearer[1] : readCookies(request)[SESSION_COOKIE];
+  }
+
   async function currentSession(request) {
-    const token = readCookies(request)[SESSION_COOKIE];
+    const token = sessionToken(request);
     if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
     const hash = await sha256(token);
     const row = await db
@@ -160,10 +167,20 @@ export function createApp({
       plan: active
         ? { tier: 'pro', source: active.source, expiresAt: until.until }
         : { tier: 'free', source: 'none', expiresAt: '' },
+      trialAvailable: !(await db
+        .prepare('SELECT 1 FROM trial_claims WHERE sub_hash = ?')
+        .bind(await sha256(`trial:${user.google_sub}`))
+        .first()),
+      trialDays: TRIAL_DAYS,
     };
   }
 
   async function startSession(userId, url) {
+    const token = await newSessionToken(userId);
+    return cookie(SESSION_COOKIE, token, { maxAge: SESSION_DAYS * 86_400, secure: secure(url) });
+  }
+
+  async function newSessionToken(userId) {
     const token = rand(32);
     const created = now();
     await db
@@ -171,7 +188,7 @@ export function createApp({
       .bind(await sha256(token), userId, iso(created), iso(created + SESSION_DAYS * 86_400_000))
       .run();
     if (Math.random() < 0.05) await db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(iso()).run();
-    return cookie(SESSION_COOKIE, token, { maxAge: SESSION_DAYS * 86_400, secure: secure(url) });
+    return token;
   }
 
   // Find the account for this Google identity, or create it (applying a friend's referral code once).
@@ -490,7 +507,7 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
     if (path === '/api/auth/dev-login' && method === 'POST') return devLogin(request, url);
     if (method !== 'GET' && method !== 'HEAD') checkOrigin(request, url);
     if (path === '/api/logout' && method === 'POST') {
-      const token = readCookies(request)[SESSION_COOKIE];
+      const token = sessionToken(request);
       if (token)
         await db
           .prepare('DELETE FROM sessions WHERE token_hash = ?')
@@ -516,6 +533,16 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
       const order = await payments.getOrder(orderMatch[1]);
       if (!user || !order || order.user_id !== user.id) throw new HttpError(404, 'Not found.');
       return json(url, 200, { order: orderView(order), ...(await profile(user)) });
+    }
+    if (path === '/api/link/start' && method === 'POST') return linkStart(url);
+    if (path === '/api/link/claim' && method === 'POST') return linkClaim(request, url);
+    if (path === '/api/link/approve' && method === 'POST') {
+      if (!user) throw new HttpError(401, 'Sign in first, then approve the code.');
+      return linkApprove(request, url, user);
+    }
+    if (path === '/api/trial' && method === 'POST') {
+      if (!user) throw new HttpError(401, 'Sign in first so your trial is saved to your account.');
+      return startTrial(url, user);
     }
     if (path === '/api/account' && method === 'DELETE') {
       if (!user) throw new HttpError(401, 'Not signed in.');
@@ -553,6 +580,98 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
       const headers = withSecurity(new Headers({ 'Content-Type': 'text/plain; charset=utf-8' }), url);
       return new Response(status === 404 ? 'Not found' : 'Error', { status, headers });
     }
+  }
+
+  // ---------------------------------------------------------------- app sign-in (device codes)
+  const LINK_MINUTES = 10;
+  const LINK_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
+  function linkCode() {
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    const chars = [...bytes].map((b) => LINK_ALPHABET[b % LINK_ALPHABET.length]).join('');
+    return `${chars.slice(0, 4)}-${chars.slice(4)}`;
+  }
+  const normalizeLinkCode = (value) => {
+    const clean = String(value || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+    return /^[A-HJ-NP-Z2-9]{8}$/.test(clean) ? `${clean.slice(0, 4)}-${clean.slice(4)}` : '';
+  };
+
+  async function linkStart(url) {
+    const created = now();
+    const recent = await db
+      .prepare('SELECT COUNT(*) AS n FROM device_links WHERE created_at > ?')
+      .bind(iso(created - 10 * 60_000))
+      .first();
+    if (recent.n >= 300) throw new HttpError(429, 'Too many sign-in codes right now. Try again in a few minutes.');
+    await db.prepare('DELETE FROM device_links WHERE expires_at <= ?').bind(iso(created)).run();
+    const secret = rand(32);
+    const code = linkCode();
+    const expires = created + LINK_MINUTES * 60_000;
+    await db
+      .prepare('INSERT INTO device_links (code, secret_hash, created_at, expires_at) VALUES (?, ?, ?, ?)')
+      .bind(code, await sha256(secret), iso(created), iso(expires))
+      .run();
+    return json(url, 201, {
+      code,
+      secret,
+      approveUrl: `${baseUrl(url)}/app/?link=${encodeURIComponent(code)}`,
+      expiresAt: iso(expires),
+      interval: 2,
+    });
+  }
+
+  async function linkApprove(request, url, user) {
+    const code = normalizeLinkCode((await readJson(request)).code);
+    if (!code) throw new HttpError(400, 'That code does not look right.');
+    const result = await db
+      .prepare(
+        'UPDATE device_links SET user_id = ? WHERE code = ? AND user_id IS NULL AND claimed = 0 AND expires_at > ?',
+      )
+      .bind(user.id, code, iso())
+      .run();
+    if (!result.meta?.changes)
+      throw new HttpError(404, 'That code has expired or was already used. Start again in the app.');
+    return json(url, 200, { approved: true });
+  }
+
+  async function linkClaim(request, url) {
+    const secret = String((await readJson(request)).secret || '');
+    if (!/^[a-f0-9]{64}$/.test(secret)) throw new HttpError(400, 'That request could not be read.');
+    const row = await db
+      .prepare('SELECT * FROM device_links WHERE secret_hash = ?')
+      .bind(await sha256(secret))
+      .first();
+    if (!row || row.claimed || row.expires_at <= iso()) throw new HttpError(410, 'This sign-in code has expired.');
+    if (!row.user_id) return json(url, 202, { pending: true });
+    const taken = await db
+      .prepare('UPDATE device_links SET claimed = 1 WHERE code = ? AND claimed = 0')
+      .bind(row.code)
+      .run();
+    if (!taken.meta?.changes) throw new HttpError(410, 'This sign-in code has expired.');
+    const user = await db.prepare('SELECT * FROM users WHERE id = ?').bind(row.user_id).first();
+    if (!user) throw new HttpError(410, 'This sign-in code has expired.');
+    const token = await newSessionToken(user.id);
+    return json(url, 200, { token, signedIn: true, ...(await profile(user)) });
+  }
+
+  // A free Pro trial, once per Google account (it survives deleting and re-creating the account).
+  async function startTrial(url, user) {
+    const subHash = await sha256(`trial:${user.google_sub}`);
+    const start = now();
+    const claimed = await db
+      .prepare('INSERT OR IGNORE INTO trial_claims (sub_hash, claimed_at) VALUES (?, ?)')
+      .bind(subHash, iso(start))
+      .run();
+    if (!claimed.meta?.changes)
+      throw new HttpError(409, 'Your free trial has already been used on this Google account.');
+    await db
+      .prepare(
+        'INSERT INTO entitlements (user_id, source, external_id, starts_at, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .bind(user.id, 'manual', `trial-${subHash}`, iso(start), iso(start + TRIAL_DAYS * 86_400_000), iso(start))
+      .run();
+    return json(url, 201, { trialStarted: true, ...(await profile(user)) });
   }
 
   // Support tool: record a paid period for an account (e.g. a refund fix or a gift).

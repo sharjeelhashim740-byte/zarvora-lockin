@@ -404,6 +404,6 @@ mFocusHTML = function () {
         .join(
           '',
         )}</div><div class="mThemeRow"><span>App atmosphere</span><div>${themes.map(([key, label]) => `<button class="toggle mThemeChip ${mWeather === key ? 'active' : ''}" aria-pressed="${mWeather === key}" onclick="mSetWeather('${key}')">${label}</button>`).join('')}</div></div><div class="mFocusVolume"><label for="mFocusVolume">Sound level</label><span>${Math.round(soundVolume * 100)}%</span></div><input id="mFocusVolume" class="volume" aria-label="Soundscape volume" type="range" min="0" max="0.55" step="0.01" value="${soundVolume}" oninput="setSoundVolume(this.value)"><button class="toggle" style="margin-top:10px;width:100%" onclick="go('Music')">Connect a music app ↗</button></div>
-      <div class="morrow-voice"><div class="row"><div><div class="eyetag">OPTIONAL COACH VOICE</div><div class="meta">Choose a device voice. Spoken cues stay off unless you turn them on.</div></div><span class="lime">♫</span></div><label class="small" for="mVoiceSelect">Focus voice</label><select class="morrow-field" id="mVoiceSelect" onchange="mChooseVoice(this.value)"><option value="">Device default voice</option>${options}</select><label class="small mVoiceToggle"><input type="checkbox" ${mVoicePrompts ? 'checked' : ''} onchange="mToggleVoicePrompts(this.checked)"> Speak brief start, return, and finish cues</label><button class="toggle" style="margin-top:8px" onclick="mPreviewVoice()">Preview selected voice</button></div>`,
+      ${mVoiceCardHTML()}`,
   );
 };

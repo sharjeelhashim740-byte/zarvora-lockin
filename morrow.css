@@ -721,21 +721,8 @@ body.morrow-lock .nav {
   width: 37px;
   height: 37px;
   flex: 0 0 37px;
-  border: 0;
-  border-radius: 13px;
-  background: linear-gradient(145deg, #e4ff8b, #9acb27);
-  color: #18200d;
-  box-shadow:
-    0 5px 18px #a6d94c2c,
-    inset 0 1px #ffffffaa;
-  display: grid;
-  place-items: center;
-  font:
-    800 24px/1 Manrope,
-    sans-serif;
-}
-.m-home-mark span {
-  transform: translateY(-2px);
+  border-radius: 11px;
+  box-shadow: 0 6px 20px #a6d94c33;
 }
 .m-home-brand {
   color: #dce8c6;
@@ -3188,7 +3175,6 @@ body[data-theme='low'] *::after {
 body.m-free
   :is(
     [data-morrow-action-click*="go('Projects')"],
-    [data-morrow-action-click*="go('Course')"],
     [data-morrow-action-click*="go('Videos')"],
     [data-morrow-action-click*="go('Tomorrow')"],
     [data-morrow-action-click*="go('Workday')"],
@@ -3205,7 +3191,6 @@ body.m-free
 }
 body.m-free
   :is(
-    [data-morrow-action-click*="go('Course')"],
     [data-morrow-action-click*="go('Videos')"],
     [data-morrow-action-click*="go('Tomorrow')"],
     [data-morrow-action-click*="go('Workday')"],
@@ -3219,9 +3204,12 @@ body.m-free
     [data-morrow-action-click*='mToggleFocusLock()']
   ):not(.navitem)::after {
   content: 'PRO';
-  position: absolute;
-  top: 6px;
-  right: 6px;
+  /* Sits after the label, in the flow, so it never covers words. */
+  position: static;
+  display: inline-block;
+  flex: none;
+  margin-left: 8px;
+  vertical-align: 2px;
   padding: 2px 6px;
   border-radius: 999px;
   font:
@@ -3231,6 +3219,13 @@ body.m-free
   color: #10110d;
   background: var(--lime, #c2f33b);
   pointer-events: none;
+}
+/* Big tool cards keep the tag in their empty top corner. */
+body.m-free .suggestion::after {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  margin: 0;
 }
 body.m-free .navitem[data-morrow-action-click*="go('Projects')"] .navicon {
   position: relative;
@@ -3352,4 +3347,154 @@ body.m-free .navitem[data-morrow-action-click*="go('Projects')"] .navicon::after
   font:
     800 15px Manrope,
     sans-serif;
+}
+
+/* Voice: coach card, spoken lessons, transcript */
+.m-voice-rate {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 10px;
+}
+.m-voice-rate output {
+  color: var(--lime, #c2f33b);
+  font-weight: 700;
+}
+.m-voice-card .mVoiceToggle {
+  margin-top: 8px;
+}
+.m-voice-preview {
+  margin-top: 10px;
+}
+.m-lecture {
+  margin: 14px 0;
+  padding: 18px;
+  border: 1px solid #ffffff14;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #c2f33b0d, #ffffff05);
+}
+.m-lecture .row {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.m-lecture-lines {
+  list-style: none;
+  margin: 12px 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.m-lecture-lines li {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border-left: 3px solid transparent;
+  color: #d9dccf;
+  line-height: 1.5;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    border-color 0.25s;
+}
+.m-lecture-lines li:first-child {
+  font-weight: 700;
+  color: #f5f7ef;
+}
+.m-lecture-lines li.is-speaking {
+  background: #c2f33b1a;
+  border-left-color: var(--lime, #c2f33b);
+  color: #f5f7ef;
+}
+.m-lecture-lines li.is-done {
+  color: #9aa08f;
+}
+.m-lecture-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.m-lecture-controls .primary-wide {
+  flex: 1 1 200px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-lecture-lines li {
+    transition: none;
+  }
+}
+
+/* Free Pro week and the reasons to go Pro */
+.m-trial {
+  margin: 14px 0;
+  padding: 20px;
+  border-radius: 24px;
+  border: 1px solid #c2f33b55;
+  background: radial-gradient(circle at 100% 0, #c2f33b26, transparent 60%), #ffffff07;
+}
+.m-trial h3 {
+  margin: 6px 0 6px;
+  font-size: 22px;
+  letter-spacing: -0.4px;
+}
+.m-trial p {
+  margin: 0 0 14px;
+  color: #c9cdbf;
+}
+.m-trial-note {
+  margin: 6px 0 4px;
+  text-align: center;
+  color: #a7ad9c;
+  font-size: 13px;
+}
+.m-pro-see {
+  width: 100%;
+  margin-top: 6px;
+}
+.m-pro-why {
+  margin: 14px 0;
+}
+.m-pro-why-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.m-pro-why-grid > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 18px;
+  background: #ffffff08;
+  border: 1px solid #ffffff10;
+}
+.m-pro-why-grid span {
+  color: #b9bead;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.m-course-locked {
+  margin: 14px 0;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px dashed #c2f33b66;
+  background: #c2f33b0a;
+}
+.m-course-locked h3 {
+  margin: 4px 0 6px;
+}
+.morrow-daydot.is-locked {
+  opacity: 0.45;
+}
+
+.m-link-code {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: #c2f33b14;
+  border: 1px solid #c2f33b44;
+  color: var(--lime, #c2f33b);
+  font:
+    800 30px/1.1 Manrope,
+    'DM Sans',
+    monospace;
+  letter-spacing: 4px;
+  text-align: center;
 }

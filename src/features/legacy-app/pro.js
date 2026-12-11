@@ -25,7 +25,7 @@ function mProSheetHTML(feature, reason) {
       <li>Next-day planner, routines, sleep rhythm and focus history</li>
     </ul>
     <p class="m-pro-price"><strong>${mEsc(mPlan.priceLine)}</strong><span>No automatic renewals</span></p>
-    <button class="primary-wide m-pro-cta" onclick="mProClose(); go('Membership')">See Lockin Pro</button>
+    ${mTrialAvailable() ? `<button class="primary-wide m-pro-cta" onclick="mProClose(); mProStartTrial()">Try Pro free for ${mTrialDays()} days</button><p class="m-trial-note">No card. Nothing is charged when the week ends.</p><button class="toggle m-pro-see" onclick="mProClose(); go('Membership')">See everything in Pro</button>` : `<button class="primary-wide m-pro-cta" onclick="mProClose(); go('Membership')">See Lockin Pro</button>`}
     <button class="toggle m-pro-later" onclick="mProClose()">Not now</button>`;
 }
 
@@ -352,6 +352,14 @@ function mMembershipHTML() {
     'Everything Lockin can do, for less than a cup of tea a month.',
     `${status}
     <div class="morrow-plan m-pro-hero"><div class="eyetag">LOCKIN PRO</div><p class="m-pro-big">${mEsc(mPlan.price.label)}<span>/ ${mEsc(mPlan.BILLING_PERIOD)}</span></p><p>Unlimited tasks, every focus rhythm and sound, the 30-lesson course, Daily Lift, planners, routines and history.</p></div>
+    ${pro ? '' : mTrialBlock()}
+    <div class="m-pro-why"><div class="eyetag">WHY PEOPLE GO PRO</div>
+      <div class="m-pro-why-grid">
+        <div><b>🎧 A coach that talks you through it</b><span>30 spoken lessons and daily mini-reels, read aloud in a natural voice with captions.</span></div>
+        <div><b>⏱ Time you can feel</b><span>Every focus rhythm, time checks at halfway and the last minutes, sounds and Focus Lock.</span></div>
+        <div><b>🧩 Big tasks made small</b><span>The make-it-smaller planner, projects and unlimited tasks, so nothing has to live in your head.</span></div>
+        <div><b>🌙 Days with a shape</b><span>Next-day planner, routines, a sleep wind-down and your focus history, without streaks or guilt.</span></div>
+      </div></div>
     ${plan.source === 'preview' ? '' : mCheckoutBlock()}
     <div class="m-pro-compare">
       <div class="morrow-plan"><div class="eyetag">FREE</div><ul class="m-pro-list"><li>Quick capture</li><li>Up to ${mPlan.FREE_LIMITS.openTasks} open tasks</li><li>15-minute focus timer</li><li>${mPlan.FREE_LIMITS.medicationReminders} medication reminder</li></ul></div>
@@ -396,7 +404,105 @@ function mAccountGoogle() {
     render();
     return;
   }
-  location.assign(mAccount.signInUrl(typed || mPlan.read().referralCode));
+  mBeginSignIn(typed || mPlan.read().referralCode);
+}
+
+// Web: off to Google. Downloadable apps: the browser opens and the app waits for the code.
+function mBeginSignIn(referralCode) {
+  const pending = mAccount.beginSignIn(referralCode);
+  if (!pending) return;
+  Promise.resolve(pending)
+    .then((link) => {
+      if (link?.code) mShowAppSignIn(link.code);
+    })
+    .catch(() => toast('Sign-in could not start. Check your internet connection and try again.'));
+}
+function mShowAppSignIn(code) {
+  const modal = document.getElementById('proModal');
+  const sheet = document.getElementById('proSheet');
+  if (!modal || !sheet) return;
+  sheet.innerHTML = `<div class="row"><b id="proHeading">Finish in your browser</b><button class="circle" aria-label="Close" onclick="mProClose()">×</button></div>
+    <p class="m-pro-lead">We opened Lockin in your web browser. Sign in with Google there and approve this code:</p>
+    <p class="m-link-code" aria-label="Your code">${mEsc(code)}</p>
+    <p class="m-trial-note">This app signs in by itself once you approve. The code works for 10 minutes.</p>
+    <button class="toggle m-pro-later" onclick="mProClose()">Close</button>`;
+  modal.setAttribute('aria-hidden', 'false');
+  modal.classList.add('show');
+}
+window.addEventListener('lockin:app-signed-in', () => {
+  mProClose();
+  toast('Signed in');
+  go('Account');
+  mTrialAfterSignIn();
+});
+
+// A downloadable app asked this browser to approve its code: /app/?link=ABCD-2345
+const M_LINK_KEY = 'lockin:link-code';
+(() => {
+  const params = new URLSearchParams(location.search);
+  const code = params.get('link');
+  if (!code) return;
+  params.delete('link');
+  const rest = params.toString();
+  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  if (/^[A-Za-z2-9]{4}-?[A-Za-z2-9]{4}$/.test(code)) {
+    try {
+      sessionStorage.setItem(M_LINK_KEY, code.toUpperCase());
+    } catch (e) {}
+  }
+})();
+function mHandleLinkRequest() {
+  if (!mAccount || mHandleLinkRequest.shown) return;
+  let code = '';
+  try {
+    code = sessionStorage.getItem(M_LINK_KEY) || '';
+  } catch (e) {}
+  if (!code) return;
+  const state = mAccount.state();
+  if (state.status === 'checking') return;
+  mHandleLinkRequest.shown = true;
+  if (state.status !== 'signed-in') {
+    if (page !== 'Setup') go('Account');
+    toast('Sign in with Google to finish signing in your Lockin app.');
+    mHandleLinkRequest.shown = false; // ask again after sign-in
+    return;
+  }
+  const modal = document.getElementById('proModal');
+  const sheet = document.getElementById('proSheet');
+  if (!modal || !sheet) return;
+  sheet.innerHTML = `<div class="row"><b id="proHeading">Sign in your Lockin app?</b><button class="circle" aria-label="Close" onclick="mLinkCancel()">×</button></div>
+    <p class="m-pro-lead">Only continue if this exact code is showing in Lockin on your own computer or phone:</p>
+    <p class="m-link-code">${mEsc(code)}</p>
+    <p class="m-trial-note">It will be signed in as ${mEsc(state.profile?.email || 'you')}.</p>
+    <button class="primary-wide m-pro-cta" onclick="mLinkApprove()">Yes, sign in my app</button>
+    <button class="toggle m-pro-later" onclick="mLinkCancel()">No, cancel</button>`;
+  modal.setAttribute('aria-hidden', 'false');
+  modal.classList.add('show');
+  setTimeout(() => sheet.querySelector('.m-pro-cta')?.focus(), 60);
+}
+function mLinkForget() {
+  try {
+    sessionStorage.removeItem(M_LINK_KEY);
+  } catch (e) {}
+}
+function mLinkCancel() {
+  mLinkForget();
+  mProClose();
+  toast('Cancelled. Your app was not signed in.');
+}
+async function mLinkApprove() {
+  let code = '';
+  try {
+    code = sessionStorage.getItem(M_LINK_KEY) || '';
+  } catch (e) {}
+  mLinkForget();
+  mProClose();
+  const result = await mAccount.approveLink(code);
+  toast(
+    result.ok
+      ? 'Done. Your Lockin app is signed in. You can go back to it.'
+      : result.error || 'That code did not work.',
+  );
 }
 
 // Back from Google: /app/?signin=ok
@@ -428,6 +534,7 @@ function mHandleSignInReturn() {
   }
   toast(messages[mSignInReturn] || 'Sign-in did not complete.');
   if (page !== 'Setup') go('Account');
+  if (mSignInReturn.startsWith('ok')) mTrialAfterSignIn();
 }
 
 function mAccountSignOut() {
@@ -461,10 +568,12 @@ window.addEventListener('morrow:account', () => {
   if (['Account', 'Membership', 'More', 'Settings'].includes(page)) render();
   mHandlePaymentReturn();
   mHandleSignInReturn();
+  mHandleLinkRequest();
 });
 setTimeout(() => {
   mHandlePaymentReturn();
   mHandleSignInReturn();
+  mHandleLinkRequest();
 }, 0);
 
 function mAccountNote() {
@@ -509,4 +618,51 @@ function mAccountHTML() {
     state.status === 'signed-in' ? 'Your Zarvora Lockin account.' : 'Sign in to keep Pro on every device.',
     `${body}<button class="toggle m-pro-account" onclick="go('Membership')">See Lockin Pro</button>`,
   );
+}
+
+// ---- Free Pro week (once per Google account, decided by the server) -----------------
+const M_TRIAL_AFTER_SIGNIN = 'lockin:trial-after-signin';
+function mTrialDays() {
+  return mAccount?.state().profile?.trialDays || 7;
+}
+function mTrialAvailable() {
+  if (!mPlan || mPlan.isPro() || !mAccount) return false;
+  const state = mAccount.state();
+  if (!state.signIn && state.status !== 'signed-in') return false; // no account server here
+  return state.status === 'signed-in' ? state.profile?.trialAvailable !== false : true;
+}
+function mTrialBlock() {
+  if (!mTrialAvailable()) return '';
+  const signedIn = mAccount.state().status === 'signed-in';
+  return `<div class="m-trial"><div class="eyetag">START HERE</div><h3>Try everything free for ${mTrialDays()} days</h3><p>Every lesson, voice, rhythm and planner. No card needed, and nothing is charged when the week ends. Your tasks stay yours either way.</p><button class="primary-wide" onclick="mProStartTrial()">${signedIn ? `Start my free ${mTrialDays()} days` : `Sign in with Google and start free`}</button></div>`;
+}
+function mProStartTrial() {
+  if (!mAccount) return;
+  if (mAccount.state().status !== 'signed-in') {
+    try {
+      sessionStorage.setItem(M_TRIAL_AFTER_SIGNIN, '1');
+    } catch (e) {}
+    mBeginSignIn(mPlan.read().referralCode || '');
+    return;
+  }
+  mAccountRun(async () => {
+    const result = await mAccount.startTrial();
+    if (result.ok) {
+      toast(
+        `Your free Pro week has started. Everything is unlocked until ${new Date(result.data.plan.expiresAt).toLocaleDateString()}.`,
+      );
+      go('Membership');
+    } else toast(result.error || 'The free week could not start. Please try again.');
+    return result;
+  });
+}
+function mTrialAfterSignIn() {
+  let wanted = false;
+  try {
+    wanted = sessionStorage.getItem(M_TRIAL_AFTER_SIGNIN) === '1';
+    sessionStorage.removeItem(M_TRIAL_AFTER_SIGNIN);
+  } catch (e) {}
+  if (wanted && mTrialAvailable()) mProStartTrial();
+  else if (wanted && mAccount?.state().profile?.trialAvailable === false && !mPlan.isPro())
+    toast('Your free week was already used on this Google account. Pro is Rs 230 a month.');
 }

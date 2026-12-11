@@ -1,5 +1,5 @@
 {
-  "name": "Zarvora Lockin \u2014 Focus & ADHD Companion",
+  "name": "Zarvora Lockin — Focus & ADHD Companion",
   "short_name": "Lockin",
   "description": "A personalized focus companion for study, work, routines, and gentle reminders.",
   "id": "./",
@@ -18,13 +18,19 @@
       "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [

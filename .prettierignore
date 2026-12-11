@@ -6,3 +6,6 @@ work
 docs/screens
 public/js/morrow-app.js
 public/style-utilities.css
+desktop/release/
+desktop/node_modules/
+desktop/app/

@@ -16,6 +16,7 @@ export const FREE_LIMITS = Object.freeze({
   openTasks: 5,
   medicationReminders: 1,
   focusMethod: 'Gentle · 15 / 3',
+  courseDays: 3, // spoken lessons free users can open in full
 });
 
 // Screens anyone can open. Safety, your own data, accessibility settings,
@@ -35,6 +36,7 @@ const FREE_SCREENS = new Set([
   'Membership',
   'Account',
   'Watch',
+  'Course', // free users get the first lessons in full; the rest unlock with Pro
 ]);
 
 // Pro features, with the plain-language name shown on the upgrade sheet.

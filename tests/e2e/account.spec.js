@@ -125,3 +125,25 @@ test.describe('website checkout (test payments)', () => {
     expect(await page.evaluate(() => window.MorrowPlan.isPro())).toBe(false);
   });
 });
+
+test('free users hear 3 lessons, then start a free Pro week with Google', async ({ page }, testInfo) => {
+  await finishSetup(page);
+  await page.evaluate(() => window.go('Course'));
+  await expect(page.getByRole('button', { name: '▶ Listen to this lesson' })).toBeVisible();
+  await expect(page.locator('.m-lecture-lines li').first()).toHaveText('Day 1. Notice your patterns.');
+  await page.getByRole('button', { name: /^Day 5:/ }).click();
+  const locked = page.locator('.m-course-locked');
+  await expect(locked).toContainText('You have heard 3 lessons free. 27 more are ready.');
+  await expect(page.getByRole('button', { name: 'Try this today' })).toHaveCount(0);
+  await locked.getByRole('button', { name: 'Try Pro free for 7 days' }).click();
+  await expect(page.getByRole('heading', { name: 'Pretend Google account' })).toBeVisible();
+  await page.getByLabel('Email').fill(`trial-${testInfo.project.name}-${Date.now()}@example.com`);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.locator('#toast')).toContainText('Your free Pro week has started');
+  await expect.poll(() => page.evaluate(() => window.MorrowPlan.isPro())).toBe(true);
+  await expect(page.locator('.m-pro-status')).toContainText('Lockin Pro · until');
+  await expect(page.locator('.m-trial')).toHaveCount(0);
+  await page.evaluate(() => window.go('Course'));
+  await page.getByRole('button', { name: /^Day 5:/ }).click();
+  await expect(page.getByRole('button', { name: '▶ Listen to this lesson' })).toBeVisible();
+});

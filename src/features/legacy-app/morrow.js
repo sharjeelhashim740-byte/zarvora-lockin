@@ -157,7 +157,7 @@ function mHomeHTML() {
     ? taskRows(openTasks.slice(0, 2))
     : '<div class="m-home-empty">That is everything for now. Enjoy the breathing room.</div>';
 
-  const top = `<div class="toprow m-home-top"><div class="m-home-mark" aria-hidden="true"><span>L</span></div><div class="m-home-brand">ZARVORA LOCKIN</div><div class="spacer"></div><button class="m-home-tools" aria-label="Open Tools and options" onclick="go('More')"><span aria-hidden="true">☷</span>Tools</button><button class="circle" aria-label="Medication reminders" onclick="go('Medication')">◷</button><button class="m-home-avatar" aria-label="Profile and settings" onclick="go('Profile')">${mProfile.name ? mEsc(mProfile.name.charAt(0).toUpperCase()) : '✳'}</button></div>`;
+  const top = `<div class="toprow m-home-top"><img class="m-home-mark" src="./icon.svg" alt="" width="37" height="37"><div class="m-home-brand">ZARVORA LOCKIN</div><div class="spacer"></div><button class="m-home-tools" aria-label="Open Tools and options" onclick="go('More')"><span aria-hidden="true">☷</span>Tools</button><button class="circle" aria-label="Medication reminders" onclick="go('Medication')">◷</button><button class="m-home-avatar" aria-label="Profile and settings" onclick="go('Profile')">${mProfile.name ? mEsc(mProfile.name.charAt(0).toUpperCase()) : '✳'}</button></div>`;
   const focusCard = `<section class="m-home-focus" aria-label="Your next step">
       <div class="m-home-focus-top"><span class="m-home-label"><i></i> YOUR NEXT SMALL WIN</span><span class="m-home-focus-count">${openTasks.length} open</span></div>
       <div class="m-home-focus-copy"><div class="m-home-overline">START HERE</div><h2>${taskTitle}</h2><p>${taskMeta}</p></div>

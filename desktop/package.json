@@ -1,0 +1,72 @@
+{
+  "name": "zarvora-lockin-desktop",
+  "productName": "Zarvora Lockin",
+  "version": "2.1.0",
+  "description": "Zarvora Lockin for Windows and Mac: focus and ADHD companion.",
+  "author": "Zarvora",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepare-app": "node prepare-app.mjs",
+    "start": "npm run prepare-app && electron .",
+    "dist:mac": "npm run prepare-app && electron-builder --mac --publish never",
+    "dist:win": "npm run prepare-app && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.zarvora.lockin",
+    "productName": "Zarvora Lockin",
+    "copyright": "© Zarvora",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "artifactName": "Zarvora-Lockin-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "title": "Zarvora Lockin"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Zarvora Lockin",
+      "artifactName": "Zarvora-Lockin-Setup-${version}-windows.${ext}"
+    }
+  }
+}

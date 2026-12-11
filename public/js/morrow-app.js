@@ -403,7 +403,7 @@ function render() {
   else if (page === 'Videos') {
     let li = reelIndex < 0 ? dailyReelIndex() : reelIndex,
       l = lessons[li];
-    c.innerHTML = `${header('Daily Lift', 'Original animated mini-lessons. Captions are always on.')}<div class="row" style="margin:4px 0 10px"><span class="eyetag">TODAY’S IDEA · ${watchedReels.size} explored · no streaks</span><button class="toggle" onclick="go('SavedLessons')">★ My shelf · ${savedReels.size}</button></div><div class="reel-wrap"><div class="reel-stage" id="reelStage" data-reel="${li % 4}" data-scene="0"><div class="reel-top"><span class="reel-index">LOCKIN MINI-REEL · ${Math.round(l.duration / 1000)} SEC</span><button class="toggle" aria-label="${savedReels.has(li) ? 'Remove from' : 'Save to'} my shelf" onclick="toggleSavedReel(${li})">${savedReels.has(li) ? '★ Saved' : '☆ Save'}</button></div><div class="reel-art"><div class="reel-object"><span id="reelIcon">${l.icon[0]}</span></div></div><div class="reel-copy"><div class="eyetag">A SMALL IDEA TO TRY</div><h2>${esc(l.title)}</h2><p id="reelCaption" aria-live="polite">${esc(l.hook)}</p><div class="reel-progress"><i id="reelProgress"></i></div></div></div><div class="reel-controls"><button class="primary-wide" id="reelPlayButton" onclick="toggleReel()">▶ Play mini-reel</button><button class="toggle" onclick="replayReel()">↺ Replay</button><button class="toggle" onclick="readReel()">◖ Listen</button></div><div class="row" style="margin:8px 0"><span class="small">${esc(l.scenes[Math.min(3, Math.floor((reelElapsed / l.duration) * 4))])}</span><button class="toggle" onclick="runLesson()">Try this now ↗</button></div></div><div class="eyetag">PICK YOUR NEXT MINI-REEL</div><div class="lesson-list">${lessons.map((x, i) => `<button class="lesson-pick ${i === li ? 'current' : ''}" data-topic="${mCategoryForLesson(x)}" ${mReelTopic === 'All' || mReelTopic === mCategoryForLesson(x) ? '' : 'hidden'} onclick="loadReel(${i})"><span>${i === dailyReelIndex() ? 'TODAY’S PICK' : 'MINI-REEL'} · ${Math.round(x.duration / 1000)} SEC</span><b>${esc(x.title)}</b><span>${esc(x.hook)}</span></button>`).join('')}</div><button class="toggle" onclick="go('Music')">♫ Pair this with a focus sound</button><div class="card priority" style="margin-top:12px"><div class="eyetag">From trusted educators</div><a class="small" href="https://www.adhdadult.uk/video-guides/" target="_blank" rel="noopener">ADHDadultUK video guides ↗</a><p class="meta">External sources open at their publisher. Lockin’s animated lessons are original learning prompts, not treatment or medical advice.</p><a class="small" href="https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/" target="_blank" rel="noopener">NHS practical strategies ↗</a></div>`;
+    c.innerHTML = `${header('Daily Lift', 'Original animated mini-lessons. Captions are always on.')}<div class="row" style="margin:4px 0 10px"><span class="eyetag">TODAY’S IDEA · ${watchedReels.size} explored · no streaks</span><button class="toggle" onclick="go('SavedLessons')">★ My shelf · ${savedReels.size}</button></div><div class="reel-wrap"><div class="reel-stage" id="reelStage" data-reel="${li % 4}" data-scene="0"><div class="reel-top"><span class="reel-index">LOCKIN MINI-REEL · ${Math.round(l.duration / 1000)} SEC</span><button class="toggle" aria-label="${savedReels.has(li) ? 'Remove from' : 'Save to'} my shelf" onclick="toggleSavedReel(${li})">${savedReels.has(li) ? '★ Saved' : '☆ Save'}</button></div><div class="reel-art"><div class="reel-object"><span id="reelIcon">${l.icon[0]}</span></div></div><div class="reel-copy"><div class="eyetag">A SMALL IDEA TO TRY</div><h2>${esc(l.title)}</h2><p id="reelCaption" aria-live="polite">${esc(l.hook)}</p><div class="reel-progress"><i id="reelProgress"></i></div></div></div><div class="reel-controls"><button class="primary-wide" id="reelPlayButton" onclick="toggleReel()">${mReelVoice ? '▶ Play with voice' : '▶ Play mini-reel'}</button><button class="toggle" onclick="replayReel()">↺ Replay</button>${mReelVoiceButton()}</div><div class="row" style="margin:8px 0"><span class="small">${esc(l.scenes[Math.min(3, Math.floor((reelElapsed / l.duration) * 4))])}</span><button class="toggle" onclick="runLesson()">Try this now ↗</button></div></div><div class="eyetag">PICK YOUR NEXT MINI-REEL</div><div class="lesson-list">${lessons.map((x, i) => `<button class="lesson-pick ${i === li ? 'current' : ''}" data-topic="${mCategoryForLesson(x)}" ${mReelTopic === 'All' || mReelTopic === mCategoryForLesson(x) ? '' : 'hidden'} onclick="loadReel(${i})"><span>${i === dailyReelIndex() ? 'TODAY’S PICK' : 'MINI-REEL'} · ${Math.round(x.duration / 1000)} SEC</span><b>${esc(x.title)}</b><span>${esc(x.hook)}</span></button>`).join('')}</div><button class="toggle" onclick="go('Music')">♫ Pair this with a focus sound</button><div class="card priority" style="margin-top:12px"><div class="eyetag">From trusted educators</div><a class="small" href="https://www.adhdadult.uk/video-guides/" target="_blank" rel="noopener">ADHDadultUK video guides ↗</a><p class="meta">External sources open at their publisher. Lockin’s animated lessons are original learning prompts, not treatment or medical advice.</p><a class="small" href="https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/" target="_blank" rel="noopener">NHS practical strategies ↗</a></div>`;
   } else if (page === 'SavedLessons')
     c.innerHTML = `${header('My mini-reel shelf', 'Keep the ideas you want to return to.')}<button class="toggle" onclick="go('Videos')">‹ Back to Daily Lift</button>${savedReels.size ? [...savedReels].map((i) => `<button class="card lesson-pick" style="display:block;width:100%;max-width:none;margin:9px 0" onclick="loadReel(${i})"><span>YOUR SAVED IDEA</span><b>${esc(lessons[i].title)}</b><span>${esc(lessons[i].hook)}</span></button>`).join('') : '<div class="card priority"><h3 class="section-title">Nothing saved yet</h3><p class="small">Tap ☆ Save on any mini-reel and it will be here for later.</p></div>'}`;
   else if (page === 'Music')
@@ -794,7 +794,7 @@ function updateReel() {
   if (icon) icon.textContent = l.icon[scene];
   if (caption) caption.textContent = l.scenes[scene];
   if (bar) bar.dataset.progress = String(Math.round(progress * 100));
-  if (btn) btn.textContent = reelPlaying ? 'Ⅱ Pause mini-reel' : '▶ Play mini-reel';
+  if (btn) btn.textContent = reelPlaying ? 'Ⅱ Pause mini-reel' : mReelVoice ? '▶ Play with voice' : '▶ Play mini-reel';
   if (reelPlaying && progress >= 1) {
     clearInterval(reelTimer);
     reelPlaying = false;
@@ -1268,7 +1268,7 @@ function mHomeHTML() {
     ? taskRows(openTasks.slice(0, 2))
     : '<div class="m-home-empty">That is everything for now. Enjoy the breathing room.</div>';
 
-  const top = `<div class="toprow m-home-top"><div class="m-home-mark" aria-hidden="true"><span>L</span></div><div class="m-home-brand">ZARVORA LOCKIN</div><div class="spacer"></div><button class="m-home-tools" aria-label="Open Tools and options" onclick="go('More')"><span aria-hidden="true">☷</span>Tools</button><button class="circle" aria-label="Medication reminders" onclick="go('Medication')">◷</button><button class="m-home-avatar" aria-label="Profile and settings" onclick="go('Profile')">${mProfile.name ? mEsc(mProfile.name.charAt(0).toUpperCase()) : '✳'}</button></div>`;
+  const top = `<div class="toprow m-home-top"><img class="m-home-mark" src="./icon.svg" alt="" width="37" height="37"><div class="m-home-brand">ZARVORA LOCKIN</div><div class="spacer"></div><button class="m-home-tools" aria-label="Open Tools and options" onclick="go('More')"><span aria-hidden="true">☷</span>Tools</button><button class="circle" aria-label="Medication reminders" onclick="go('Medication')">◷</button><button class="m-home-avatar" aria-label="Profile and settings" onclick="go('Profile')">${mProfile.name ? mEsc(mProfile.name.charAt(0).toUpperCase()) : '✳'}</button></div>`;
   const focusCard = `<section class="m-home-focus" aria-label="Your next step">
       <div class="m-home-focus-top"><span class="m-home-label"><i></i> YOUR NEXT SMALL WIN</span><span class="m-home-focus-count">${openTasks.length} open</span></div>
       <div class="m-home-focus-copy"><div class="m-home-overline">START HERE</div><h2>${taskTitle}</h2><p>${taskMeta}</p></div>
@@ -2707,7 +2707,7 @@ mFocusHTML = function () {
         .join(
           '',
         )}</div><div class="mThemeRow"><span>App atmosphere</span><div>${themes.map(([key, label]) => `<button class="toggle mThemeChip ${mWeather === key ? 'active' : ''}" aria-pressed="${mWeather === key}" onclick="mSetWeather('${key}')">${label}</button>`).join('')}</div></div><div class="mFocusVolume"><label for="mFocusVolume">Sound level</label><span>${Math.round(soundVolume * 100)}%</span></div><input id="mFocusVolume" class="volume" aria-label="Soundscape volume" type="range" min="0" max="0.55" step="0.01" value="${soundVolume}" oninput="setSoundVolume(this.value)"><button class="toggle" style="margin-top:10px;width:100%" onclick="go('Music')">Connect a music app ↗</button></div>
-      <div class="morrow-voice"><div class="row"><div><div class="eyetag">OPTIONAL COACH VOICE</div><div class="meta">Choose a device voice. Spoken cues stay off unless you turn them on.</div></div><span class="lime">♫</span></div><label class="small" for="mVoiceSelect">Focus voice</label><select class="morrow-field" id="mVoiceSelect" onchange="mChooseVoice(this.value)"><option value="">Device default voice</option>${options}</select><label class="small mVoiceToggle"><input type="checkbox" ${mVoicePrompts ? 'checked' : ''} onchange="mToggleVoicePrompts(this.checked)"> Speak brief start, return, and finish cues</label><button class="toggle" style="margin-top:8px" onclick="mPreviewVoice()">Preview selected voice</button></div>`,
+      ${mVoiceCardHTML()}`,
   );
 };
 
@@ -2738,7 +2738,7 @@ function mProSheetHTML(feature, reason) {
       <li>Next-day planner, routines, sleep rhythm and focus history</li>
     </ul>
     <p class="m-pro-price"><strong>${mEsc(mPlan.priceLine)}</strong><span>No automatic renewals</span></p>
-    <button class="primary-wide m-pro-cta" onclick="mProClose(); go('Membership')">See Lockin Pro</button>
+    ${mTrialAvailable() ? `<button class="primary-wide m-pro-cta" onclick="mProClose(); mProStartTrial()">Try Pro free for ${mTrialDays()} days</button><p class="m-trial-note">No card. Nothing is charged when the week ends.</p><button class="toggle m-pro-see" onclick="mProClose(); go('Membership')">See everything in Pro</button>` : `<button class="primary-wide m-pro-cta" onclick="mProClose(); go('Membership')">See Lockin Pro</button>`}
     <button class="toggle m-pro-later" onclick="mProClose()">Not now</button>`;
 }
 
@@ -3065,6 +3065,14 @@ function mMembershipHTML() {
     'Everything Lockin can do, for less than a cup of tea a month.',
     `${status}
     <div class="morrow-plan m-pro-hero"><div class="eyetag">LOCKIN PRO</div><p class="m-pro-big">${mEsc(mPlan.price.label)}<span>/ ${mEsc(mPlan.BILLING_PERIOD)}</span></p><p>Unlimited tasks, every focus rhythm and sound, the 30-lesson course, Daily Lift, planners, routines and history.</p></div>
+    ${pro ? '' : mTrialBlock()}
+    <div class="m-pro-why"><div class="eyetag">WHY PEOPLE GO PRO</div>
+      <div class="m-pro-why-grid">
+        <div><b>🎧 A coach that talks you through it</b><span>30 spoken lessons and daily mini-reels, read aloud in a natural voice with captions.</span></div>
+        <div><b>⏱ Time you can feel</b><span>Every focus rhythm, time checks at halfway and the last minutes, sounds and Focus Lock.</span></div>
+        <div><b>🧩 Big tasks made small</b><span>The make-it-smaller planner, projects and unlimited tasks, so nothing has to live in your head.</span></div>
+        <div><b>🌙 Days with a shape</b><span>Next-day planner, routines, a sleep wind-down and your focus history, without streaks or guilt.</span></div>
+      </div></div>
     ${plan.source === 'preview' ? '' : mCheckoutBlock()}
     <div class="m-pro-compare">
       <div class="morrow-plan"><div class="eyetag">FREE</div><ul class="m-pro-list"><li>Quick capture</li><li>Up to ${mPlan.FREE_LIMITS.openTasks} open tasks</li><li>15-minute focus timer</li><li>${mPlan.FREE_LIMITS.medicationReminders} medication reminder</li></ul></div>
@@ -3109,7 +3117,105 @@ function mAccountGoogle() {
     render();
     return;
   }
-  location.assign(mAccount.signInUrl(typed || mPlan.read().referralCode));
+  mBeginSignIn(typed || mPlan.read().referralCode);
+}
+
+// Web: off to Google. Downloadable apps: the browser opens and the app waits for the code.
+function mBeginSignIn(referralCode) {
+  const pending = mAccount.beginSignIn(referralCode);
+  if (!pending) return;
+  Promise.resolve(pending)
+    .then((link) => {
+      if (link?.code) mShowAppSignIn(link.code);
+    })
+    .catch(() => toast('Sign-in could not start. Check your internet connection and try again.'));
+}
+function mShowAppSignIn(code) {
+  const modal = document.getElementById('proModal');
+  const sheet = document.getElementById('proSheet');
+  if (!modal || !sheet) return;
+  sheet.innerHTML = `<div class="row"><b id="proHeading">Finish in your browser</b><button class="circle" aria-label="Close" onclick="mProClose()">×</button></div>
+    <p class="m-pro-lead">We opened Lockin in your web browser. Sign in with Google there and approve this code:</p>
+    <p class="m-link-code" aria-label="Your code">${mEsc(code)}</p>
+    <p class="m-trial-note">This app signs in by itself once you approve. The code works for 10 minutes.</p>
+    <button class="toggle m-pro-later" onclick="mProClose()">Close</button>`;
+  modal.setAttribute('aria-hidden', 'false');
+  modal.classList.add('show');
+}
+window.addEventListener('lockin:app-signed-in', () => {
+  mProClose();
+  toast('Signed in');
+  go('Account');
+  mTrialAfterSignIn();
+});
+
+// A downloadable app asked this browser to approve its code: /app/?link=ABCD-2345
+const M_LINK_KEY = 'lockin:link-code';
+(() => {
+  const params = new URLSearchParams(location.search);
+  const code = params.get('link');
+  if (!code) return;
+  params.delete('link');
+  const rest = params.toString();
+  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  if (/^[A-Za-z2-9]{4}-?[A-Za-z2-9]{4}$/.test(code)) {
+    try {
+      sessionStorage.setItem(M_LINK_KEY, code.toUpperCase());
+    } catch (e) {}
+  }
+})();
+function mHandleLinkRequest() {
+  if (!mAccount || mHandleLinkRequest.shown) return;
+  let code = '';
+  try {
+    code = sessionStorage.getItem(M_LINK_KEY) || '';
+  } catch (e) {}
+  if (!code) return;
+  const state = mAccount.state();
+  if (state.status === 'checking') return;
+  mHandleLinkRequest.shown = true;
+  if (state.status !== 'signed-in') {
+    if (page !== 'Setup') go('Account');
+    toast('Sign in with Google to finish signing in your Lockin app.');
+    mHandleLinkRequest.shown = false; // ask again after sign-in
+    return;
+  }
+  const modal = document.getElementById('proModal');
+  const sheet = document.getElementById('proSheet');
+  if (!modal || !sheet) return;
+  sheet.innerHTML = `<div class="row"><b id="proHeading">Sign in your Lockin app?</b><button class="circle" aria-label="Close" onclick="mLinkCancel()">×</button></div>
+    <p class="m-pro-lead">Only continue if this exact code is showing in Lockin on your own computer or phone:</p>
+    <p class="m-link-code">${mEsc(code)}</p>
+    <p class="m-trial-note">It will be signed in as ${mEsc(state.profile?.email || 'you')}.</p>
+    <button class="primary-wide m-pro-cta" onclick="mLinkApprove()">Yes, sign in my app</button>
+    <button class="toggle m-pro-later" onclick="mLinkCancel()">No, cancel</button>`;
+  modal.setAttribute('aria-hidden', 'false');
+  modal.classList.add('show');
+  setTimeout(() => sheet.querySelector('.m-pro-cta')?.focus(), 60);
+}
+function mLinkForget() {
+  try {
+    sessionStorage.removeItem(M_LINK_KEY);
+  } catch (e) {}
+}
+function mLinkCancel() {
+  mLinkForget();
+  mProClose();
+  toast('Cancelled. Your app was not signed in.');
+}
+async function mLinkApprove() {
+  let code = '';
+  try {
+    code = sessionStorage.getItem(M_LINK_KEY) || '';
+  } catch (e) {}
+  mLinkForget();
+  mProClose();
+  const result = await mAccount.approveLink(code);
+  toast(
+    result.ok
+      ? 'Done. Your Lockin app is signed in. You can go back to it.'
+      : result.error || 'That code did not work.',
+  );
 }
 
 // Back from Google: /app/?signin=ok
@@ -3141,6 +3247,7 @@ function mHandleSignInReturn() {
   }
   toast(messages[mSignInReturn] || 'Sign-in did not complete.');
   if (page !== 'Setup') go('Account');
+  if (mSignInReturn.startsWith('ok')) mTrialAfterSignIn();
 }
 
 function mAccountSignOut() {
@@ -3174,10 +3281,12 @@ window.addEventListener('morrow:account', () => {
   if (['Account', 'Membership', 'More', 'Settings'].includes(page)) render();
   mHandlePaymentReturn();
   mHandleSignInReturn();
+  mHandleLinkRequest();
 });
 setTimeout(() => {
   mHandlePaymentReturn();
   mHandleSignInReturn();
+  mHandleLinkRequest();
 }, 0);
 
 function mAccountNote() {
@@ -3223,3 +3332,417 @@ function mAccountHTML() {
     `${body}<button class="toggle m-pro-account" onclick="go('Membership')">See Lockin Pro</button>`,
   );
 }
+
+// ---- Free Pro week (once per Google account, decided by the server) -----------------
+const M_TRIAL_AFTER_SIGNIN = 'lockin:trial-after-signin';
+function mTrialDays() {
+  return mAccount?.state().profile?.trialDays || 7;
+}
+function mTrialAvailable() {
+  if (!mPlan || mPlan.isPro() || !mAccount) return false;
+  const state = mAccount.state();
+  if (!state.signIn && state.status !== 'signed-in') return false; // no account server here
+  return state.status === 'signed-in' ? state.profile?.trialAvailable !== false : true;
+}
+function mTrialBlock() {
+  if (!mTrialAvailable()) return '';
+  const signedIn = mAccount.state().status === 'signed-in';
+  return `<div class="m-trial"><div class="eyetag">START HERE</div><h3>Try everything free for ${mTrialDays()} days</h3><p>Every lesson, voice, rhythm and planner. No card needed, and nothing is charged when the week ends. Your tasks stay yours either way.</p><button class="primary-wide" onclick="mProStartTrial()">${signedIn ? `Start my free ${mTrialDays()} days` : `Sign in with Google and start free`}</button></div>`;
+}
+function mProStartTrial() {
+  if (!mAccount) return;
+  if (mAccount.state().status !== 'signed-in') {
+    try {
+      sessionStorage.setItem(M_TRIAL_AFTER_SIGNIN, '1');
+    } catch (e) {}
+    mBeginSignIn(mPlan.read().referralCode || '');
+    return;
+  }
+  mAccountRun(async () => {
+    const result = await mAccount.startTrial();
+    if (result.ok) {
+      toast(
+        `Your free Pro week has started. Everything is unlocked until ${new Date(result.data.plan.expiresAt).toLocaleDateString()}.`,
+      );
+      go('Membership');
+    } else toast(result.error || 'The free week could not start. Please try again.');
+    return result;
+  });
+}
+function mTrialAfterSignIn() {
+  let wanted = false;
+  try {
+    wanted = sessionStorage.getItem(M_TRIAL_AFTER_SIGNIN) === '1';
+    sessionStorage.removeItem(M_TRIAL_AFTER_SIGNIN);
+  } catch (e) {}
+  if (wanted && mTrialAvailable()) mProStartTrial();
+  else if (wanted && mAccount?.state().profile?.trialAvailable === false && !mPlan.isPro())
+    toast('Your free week was already used on this Google account. Pro is Rs 230 a month.');
+}
+
+/* Lockin voice: a natural narrator, mini-reels spoken in step with their captions, spoken course
+   lessons with a live transcript, and gentle time checks during focus. All speech is on-device. */
+// `var` so screens rendered while this file is still loading never hit an uninitialised binding.
+var mVoiceRate = window.MorrowVoice.clampRate(mSaved.voiceRate ?? window.MorrowVoice.DEFAULT_RATE);
+var mReelVoice = mSaved.reelVoice !== false;
+var mTimeChecks = mSaved.timeChecks !== false;
+var mVoiceOwner = ''; // 'reel' | 'lecture' | 'coach': who is using the narrator right now
+var mVoiceLine = -1;
+var mLectureDay = 0;
+const M_VOICE_RATES = [0.85, 0.95, 1.1, 1.25];
+
+const mVoiceBaseWrite = mWrite;
+mWrite = function () {
+  mVoiceBaseWrite();
+  try {
+    const root = mRootRead();
+    root.morrow = Object.assign({}, root.morrow || {}, {
+      voiceRate: mVoiceRate,
+      reelVoice: mReelVoice,
+      timeChecks: mTimeChecks,
+    });
+    window.MorrowStorage.syncLegacyRoot(root);
+  } catch (e) {}
+};
+
+function mAllVoices() {
+  return 'speechSynthesis' in window ? speechSynthesis.getVoices() : [];
+}
+function mVoiceLang() {
+  return navigator.language || 'en-US';
+}
+function mActiveVoice() {
+  return window.MorrowVoice.pickVoice(mAllVoices(), { lang: mVoiceLang(), preferredURI: mVoiceURI });
+}
+const mNarrator = window.MorrowVoice.createNarrator({
+  synth: 'speechSynthesis' in window ? window.speechSynthesis : null,
+  Utterance: window.SpeechSynthesisUtterance || null,
+  getVoice: mActiveVoice,
+  getRate: () => mVoiceRate,
+});
+if ('speechSynthesis' in window && speechSynthesis.addEventListener) {
+  // Chrome and Android load their voice list a moment after start-up.
+  speechSynthesis.addEventListener('voiceschanged', () => {
+    const select = document.getElementById('mVoiceSelect');
+    if (select && document.activeElement !== select && !running) render();
+  });
+}
+
+mVoiceList = function () {
+  return window.MorrowVoice.rankVoices(mAllVoices(), mVoiceLang());
+};
+
+function mStopNarration() {
+  mNarrator.stop();
+  mVoiceOwner = '';
+  mVoiceLine = -1;
+}
+
+mSpeak = function (text) {
+  if (!text) return;
+  if (!mNarrator.available()) {
+    toast('Speech is not available on this device');
+    return;
+  }
+  if (mVoiceOwner === 'reel') reelPlaying = false;
+  mVoiceOwner = 'coach';
+  mVoiceLine = -1;
+  mNarrator.play(window.MorrowVoice.splitIntoLines(text), {
+    onEnd: () => {
+      if (mVoiceOwner === 'coach') mVoiceOwner = '';
+    },
+  });
+};
+mPreviewVoice = function () {
+  mSpeak('Hi, I am your Lockin coach. One small step is enough to begin. You can pause whenever you need.');
+};
+mToggleVoicePrompts = function (on) {
+  mVoicePrompts = !!on;
+  mWrite();
+  toast(mVoicePrompts ? 'Spoken cues are on' : 'Spoken cues are off');
+  if (mVoicePrompts) mSpeak('Spoken cues are on. Choose one next step.');
+  render();
+};
+function mToggleTimeChecks(on) {
+  mTimeChecks = !!on;
+  mWrite();
+  toast(mTimeChecks ? 'Time checks are on' : 'Time checks are off');
+}
+function mRateLabel(rate = mVoiceRate) {
+  return `${Number(rate).toFixed(2).replace(/0$/, '')}×`;
+}
+function mSetVoiceRate(value) {
+  mVoiceRate = window.MorrowVoice.clampRate(value);
+  mWrite();
+  document.querySelectorAll('[data-voice-rate]').forEach((el) => (el.textContent = mRateLabel()));
+}
+function mCycleVoiceRate() {
+  const next = M_VOICE_RATES.find((r) => r > mVoiceRate + 0.001) || M_VOICE_RATES[0];
+  mSetVoiceRate(next);
+  toast(`Voice speed ${mRateLabel()}`);
+  if (mNarrator.playing) {
+    // Apply the new speed from the current line.
+    mNarrator.pause();
+    mNarrator.resume();
+  }
+}
+
+/** The coach voice card on the Focus screen. */
+function mVoiceCardHTML() {
+  const voices = mVoiceList();
+  const auto = window.MorrowVoice.pickVoice(voices, { lang: mVoiceLang() });
+  const natural = (v) => (window.MorrowVoice.isNaturalVoice(v) ? '★ ' : '');
+  const options = voices
+    .map(
+      (v) =>
+        `<option value="${mEsc(v.voiceURI)}" ${mVoiceURI === v.voiceURI ? 'selected' : ''}>${natural(v)}${mEsc(v.name)} · ${mEsc(v.lang)}</option>`,
+    )
+    .join('');
+  return `<div class="morrow-voice m-voice-card"><div class="row"><div><div class="eyetag">COACH VOICE</div><div class="meta">Lockin picks the most natural voice on this device. Everything is spoken on your device.</div></div><span class="lime">♫</span></div>
+    <label class="small" for="mVoiceSelect">Voice</label><select class="morrow-field" id="mVoiceSelect" onchange="mChooseVoice(this.value)"><option value="">${auto ? `Best available · ${mEsc(auto.name)}` : 'Device default voice'}</option>${options}</select>
+    <div class="m-voice-rate"><label class="small" for="mVoiceRate">Speaking speed</label><output class="small" data-voice-rate>${mRateLabel()}</output></div>
+    <input id="mVoiceRate" class="volume" type="range" min="${window.MorrowVoice.RATE_MIN}" max="${window.MorrowVoice.RATE_MAX}" step="0.05" value="${mVoiceRate}" oninput="mSetVoiceRate(this.value)">
+    <label class="small mVoiceToggle"><input type="checkbox" ${mVoicePrompts ? 'checked' : ''} onchange="mToggleVoicePrompts(this.checked)"> Speak start, return and finish cues</label>
+    <label class="small mVoiceToggle"><input type="checkbox" ${mTimeChecks ? 'checked' : ''} onchange="mToggleTimeChecks(this.checked)"> Time checks: halfway, 5 minutes and 1 minute left</label>
+    <button class="toggle m-voice-preview" onclick="mPreviewVoice()">▶ Hear this voice</button>
+    <p class="morrow-footnote">★ marks natural-sounding voices. For more, add a voice in your device settings (iPhone and Mac: Spoken Content; Android: Text-to-speech; Windows: Speech). Lockin will use it automatically.</p></div>`;
+}
+
+/* Time checks: a toast (and a spoken cue when cues are on) at halfway, 5 and 1 minute left. */
+const mVoiceBaseTick = tick;
+tick = function () {
+  const wasRunning = running,
+    wasBreak = mIsBreak;
+  mVoiceBaseTick();
+  if (!mTimeChecks || wasBreak || !wasRunning || !running) return;
+  const cue = window.MorrowTimeChecks.timeCheckFor((Number(selectedMinutes) || 0) * 60, secs);
+  if (!cue) return;
+  toast(`⏱ ${cue.text}`);
+  if (mVoicePrompts) mSpeak(cue.text);
+};
+
+/* Mini-reels: the voice reads the hook and each scene, and the picture and captions follow it. */
+function mReelLines(l) {
+  return [`${l.title}. ${l.hook}`, ...l.scenes];
+}
+function mReelShowLine(i, idx, total) {
+  const l = lessons[i],
+    stage = document.getElementById('reelStage');
+  if (!stage) return;
+  const scene = Math.max(0, Math.min(3, idx - 1));
+  stage.dataset.scene = String(scene);
+  const icon = document.getElementById('reelIcon'),
+    caption = document.getElementById('reelCaption'),
+    bar = document.getElementById('reelProgress'),
+    btn = document.getElementById('reelPlayButton');
+  if (icon) icon.textContent = l.icon[scene];
+  if (caption) caption.textContent = mReelLines(l)[idx] || l.hook;
+  if (bar) bar.dataset.progress = String(Math.round(((idx + 1) / total) * 100));
+  if (btn) btn.textContent = reelPlaying ? 'Ⅱ Pause' : '▶ Continue';
+}
+const mVoiceBaseToggleReel = toggleReel;
+toggleReel = function () {
+  if (!mReelVoice || !mNarrator.available()) {
+    mVoiceBaseToggleReel();
+    return;
+  }
+  const i = reelIndex < 0 ? dailyReelIndex() : reelIndex,
+    lines = mReelLines(lessons[i]);
+  clearInterval(reelTimer);
+  if (mVoiceOwner === 'reel' && mNarrator.playing) {
+    reelPlaying = false;
+    mNarrator.pause();
+    mReelShowLine(i, mNarrator.index, lines.length);
+    return;
+  }
+  reelPlaying = true;
+  if (mVoiceOwner === 'reel' && mNarrator.length && mNarrator.resume()) return;
+  mVoiceOwner = 'reel';
+  mNarrator.play(lines, {
+    onLine: (idx) => {
+      mVoiceLine = idx;
+      mReelShowLine(i, idx, lines.length);
+    },
+    onEnd: () => {
+      reelPlaying = false;
+      mVoiceOwner = '';
+      watchedReels.add(i);
+      persist();
+      const btn = document.getElementById('reelPlayButton'),
+        bar = document.getElementById('reelProgress');
+      if (bar) bar.dataset.progress = '100';
+      if (btn) btn.textContent = '↻ Play again';
+      toast('One small idea, ready when you are');
+    },
+    onError: () => {
+      reelPlaying = false;
+      mVoiceOwner = '';
+      toast('The voice stopped. Captions still work: try Voice off.');
+    },
+  });
+};
+const mVoiceBaseReplayReel = replayReel;
+replayReel = function () {
+  if (!mReelVoice || !mNarrator.available()) {
+    mVoiceBaseReplayReel();
+    return;
+  }
+  mStopNarration();
+  reelPlaying = false;
+  toggleReel();
+};
+readReel = function () {
+  if (!mReelVoice) mToggleReelVoice();
+  replayReel();
+};
+function mToggleReelVoice() {
+  mReelVoice = !mReelVoice;
+  if (mVoiceOwner === 'reel') mStopNarration();
+  reelPlaying = false;
+  clearInterval(reelTimer);
+  mWrite();
+  render();
+  toast(mReelVoice ? 'Mini-reels will be spoken' : 'Mini-reels play silently with captions');
+}
+function mReelVoiceButton() {
+  return `<button class="toggle" aria-pressed="${mReelVoice}" onclick="mToggleReelVoice()">${mReelVoice ? '🔊 Voice on' : '🔇 Voice off'}</button><button class="toggle" onclick="mCycleVoiceRate()">Speed <span data-voice-rate>${mRateLabel()}</span></button>`;
+}
+const mVoiceBaseLoadReel = loadReel;
+loadReel = function (i) {
+  mStopNarration();
+  mVoiceBaseLoadReel(i);
+};
+
+/* Course lessons: a short spoken lesson per day with the full transcript on screen. */
+function mLectureLines(day) {
+  const lesson = mCourse[day - 1];
+  return lesson ? window.MorrowLectures.lectureLines(day, lesson.title, lesson.action) : [];
+}
+function mLectureHTML(day) {
+  const lines = mLectureLines(day);
+  if (!lines.length) return '';
+  const mine = mVoiceOwner === 'lecture' && mLectureDay === day;
+  const label =
+    mine && mNarrator.playing ? 'Ⅱ Pause' : mine && mVoiceLine > 0 ? '▶ Continue' : '▶ Listen to this lesson';
+  const minutes = Math.max(1, Math.round(lines.join(' ').split(/\s+/).length / 150));
+  return `<section class="m-lecture" aria-label="Day ${day} lesson"><div class="row"><span class="eyetag">TODAY’S LESSON · ABOUT ${minutes} MIN</span><button class="toggle" onclick="mCycleVoiceRate()">Speed <span data-voice-rate>${mRateLabel()}</span></button></div>
+    <ol class="m-lecture-lines">${lines
+      .map(
+        (line, i) =>
+          `<li id="mLectureLine${i}" class="${mine && i === mVoiceLine ? 'is-speaking' : mine && i < mVoiceLine ? 'is-done' : ''}">${mEsc(line)}</li>`,
+      )
+      .join('')}</ol>
+    <div class="m-lecture-controls"><button class="primary-wide" id="mLectureButton" onclick="mLectureToggle(${day})">${label}</button><button class="toggle" onclick="mLectureRestart(${day})">↺ Start over</button></div>
+    <p class="morrow-footnote">Spoken by a voice on your device. The full text stays on screen, so you can read along or read instead.</p></section>`;
+}
+function mLectureShow(idx) {
+  document.querySelectorAll('.m-lecture-lines li').forEach((li, i) => {
+    li.classList.toggle('is-speaking', i === idx);
+    li.classList.toggle('is-done', i < idx);
+  });
+  const line = document.getElementById(`mLectureLine${idx}`);
+  if (line && typeof line.scrollIntoView === 'function') line.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const btn = document.getElementById('mLectureButton');
+  if (btn) btn.textContent = mNarrator.playing ? 'Ⅱ Pause' : '▶ Continue';
+}
+function mLectureToggle(day) {
+  if (!mNarrator.available()) {
+    toast('Speech is not available on this device. The lesson text is on screen.');
+    return;
+  }
+  if (mVoiceOwner === 'lecture' && mLectureDay === day) {
+    if (mNarrator.playing) {
+      mNarrator.pause();
+      mLectureShow(mVoiceLine);
+      return;
+    }
+    if (mNarrator.resume()) {
+      mLectureShow(mVoiceLine);
+      return;
+    }
+  }
+  mLectureRestart(day);
+}
+function mLectureRestart(day) {
+  if (!mLectureAllowed(day)) return;
+  if (!mNarrator.available()) {
+    toast('Speech is not available on this device. The lesson text is on screen.');
+    return;
+  }
+  mVoiceOwner = 'lecture';
+  mLectureDay = day;
+  mNarrator.play(mLectureLines(day), {
+    onLine: (idx) => {
+      mVoiceLine = idx;
+      mLectureShow(idx);
+    },
+    onEnd: () => {
+      mVoiceOwner = '';
+      mVoiceLine = -1;
+      document.querySelectorAll('.m-lecture-lines li').forEach((li) => {
+        li.classList.remove('is-speaking');
+        li.classList.add('is-done');
+      });
+      const btn = document.getElementById('mLectureButton');
+      if (btn) btn.textContent = '↻ Listen again';
+      toast('Lesson finished. Try the experiment when it suits you.');
+    },
+    onError: () => {
+      mVoiceOwner = '';
+      toast('The voice stopped. The lesson text is still on screen.');
+    },
+  });
+}
+const mVoiceBaseCourseHTML = mCourseHTML;
+mCourseHTML = function () {
+  const html = mVoiceBaseCourseHTML();
+  const day = mCourseSelected || mNextCourseDay();
+  const marker = '<div class="morrow-kicker">30 flexible lessons</div>';
+  if (!html.includes(marker)) return html;
+  if (!mCourseDayLocked(day)) return html.replace(marker, mLectureHTML(day) + marker);
+  // Free: show what the lesson is about, then offer the free week or Pro.
+  const free = mPlan.FREE_LIMITS.courseDays;
+  let out = html.replace(/<button class="primary-wide"[^>]*onclick="mCompleteCourseDay\(\d+\)">[^<]*<\/button>/, '');
+  out = out.replace(
+    marker,
+    `<div class="m-course-locked"><span class="eyetag">LESSON ${day} · PRO</span><h3>You have heard ${free} lessons free. ${30 - free} more are ready.</h3><p>Each one is a short spoken lesson with captions and one small experiment for the day.</p>${
+      mTrialAvailable()
+        ? `<button class="primary-wide" onclick="mProStartTrial()">Try Pro free for ${mTrialDays()} days</button>`
+        : `<button class="primary-wide" onclick="go('Membership')">See Lockin Pro</button>`
+    }<button class="toggle" onclick="mSetCourseDay(1)">Back to lesson 1</button></div>` + marker,
+  );
+  return out.replace(/(class="morrow-daydot[^"]*)("[^>]*onclick="mSetCourseDay\((\d+)\))/g, (m, a, b, d) =>
+    Number(d) > free ? `${a} is-locked${b}` : m,
+  );
+};
+function mCourseDayLocked(day) {
+  return mProGated() && day > mPlan.FREE_LIMITS.courseDays;
+}
+const mVoiceBaseCompleteCourseDay = mCompleteCourseDay;
+mCompleteCourseDay = function (day) {
+  if (mCourseDayLocked(day)) {
+    mProOpen('Course');
+    return;
+  }
+  mVoiceBaseCompleteCourseDay(day);
+};
+function mLectureAllowed(day) {
+  if (!mCourseDayLocked(day)) return true;
+  mProOpen('Course');
+  return false;
+}
+const mVoiceBaseSetCourseDay = mSetCourseDay;
+mSetCourseDay = function (day) {
+  if (mVoiceOwner === 'lecture') mStopNarration();
+  mVoiceBaseSetCourseDay(day);
+};
+
+/* Leaving a screen stops its narration; coach cues carry on. */
+const mVoiceBaseGo = go;
+go = function (next) {
+  if ((mVoiceOwner === 'reel' && next !== 'Videos') || (mVoiceOwner === 'lecture' && next !== 'Course')) {
+    mStopNarration();
+    reelPlaying = false;
+  }
+  return mVoiceBaseGo(next);
+};

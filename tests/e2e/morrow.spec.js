@@ -308,9 +308,9 @@ test.describe('free plan', () => {
   test('keeps safety free, caps tasks gently, and routes Pro screens to the upgrade sheet', async ({ page }) => {
     await finishSetup(page, 'dark', { pro: false });
     const sheet = page.locator('#proModal');
-    await page.evaluate(() => window.go('Course'));
+    await page.evaluate(() => window.go('Videos'));
     await expect(sheet).toHaveClass(/show/);
-    await expect(sheet).toContainText('The 30-lesson course is part of Lockin Pro.');
+    await expect(sheet).toContainText('Daily Lift mini-reels is part of Lockin Pro.');
     await expect(sheet).toContainText('Rs 230 / month');
     await page.keyboard.press('Escape');
     await expect(sheet).not.toHaveClass(/show/);
