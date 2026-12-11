@@ -67,7 +67,8 @@ installActions(document);
 installLegacyRenderBridge();
 
 const publicBase = import.meta.env.BASE_URL || '/';
-await loadClassicScript(publicBase + 'js/morrow-app.js');
+const appVersion = typeof __MORROW_APP_VERSION__ === 'string' ? __MORROW_APP_VERSION__ : 'dev';
+await loadClassicScript(publicBase + 'js/morrow-app.js?v=' + appVersion);
 
 if (typeof window.render === 'function') window.render();
 

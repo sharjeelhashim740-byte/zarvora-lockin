@@ -1268,18 +1268,25 @@ function mHomeHTML() {
     ? taskRows(openTasks.slice(0, 2))
     : '<div class="m-home-empty">That is everything for now. Enjoy the breathing room.</div>';
 
-  return `<div class="m-home">
-    <div class="toprow m-home-top"><div class="m-home-mark" aria-hidden="true"><span>m</span></div><div class="m-home-brand">MORROW <span>·</span> POWERED BY ZARVORA</div><div class="spacer"></div><button class="m-home-tools" aria-label="Open Tools and options" onclick="go('More')"><span aria-hidden="true">☷</span>Tools</button><button class="circle" aria-label="Medication reminders" onclick="go('Medication')">◷</button><button class="m-home-avatar" aria-label="Profile and settings" onclick="go('Profile')">${mProfile.name ? mEsc(mProfile.name.charAt(0).toUpperCase()) : '✳'}</button></div>
-    <header class="m-home-heading"><div><div class="m-home-date">${mEsc(date)} <span>·</span> ${mEsc(mRoleLabel())}</div><h1>${greeting},<br><span>${name}.</span></h1><p>Let’s make the next thing easier to begin.</p></div><div class="m-home-spark" aria-hidden="true"><i></i><b></b><span>✳</span></div></header>
-    <section class="m-home-focus" aria-label="Your next step">
+  const top = `<div class="toprow m-home-top"><div class="m-home-mark" aria-hidden="true"><span>m</span></div><div class="m-home-brand">MORROW <span>·</span> POWERED BY ZARVORA</div><div class="spacer"></div><button class="m-home-tools" aria-label="Open Tools and options" onclick="go('More')"><span aria-hidden="true">☷</span>Tools</button><button class="circle" aria-label="Medication reminders" onclick="go('Medication')">◷</button><button class="m-home-avatar" aria-label="Profile and settings" onclick="go('Profile')">${mProfile.name ? mEsc(mProfile.name.charAt(0).toUpperCase()) : '✳'}</button></div>`;
+  const focusCard = `<section class="m-home-focus" aria-label="Your next step">
       <div class="m-home-focus-top"><span class="m-home-label"><i></i> YOUR NEXT SMALL WIN</span><span class="m-home-focus-count">${openTasks.length} open</span></div>
       <div class="m-home-focus-copy"><div class="m-home-overline">START HERE</div><h2>${taskTitle}</h2><p>${taskMeta}</p></div>
       <div class="m-home-focus-actions"><button class="m-home-start" onclick="go('Focus')"><span class="m-home-play">▶</span><span>Set up focus</span><span class="m-home-arrow">↗</span></button><button class="m-home-plan" onclick="go('AI Assistant')">Make it smaller <span>✦</span></button></div>
-      ${firstTask ? `<button class="m-home-done" onclick="toggle('${firstTask.id}')">Mark this step done <span>○</span></button>` : ''}
+      ${firstTask ? `<button class="m-home-done" onclick="toggle('${mEsc(firstTask.id)}')">Mark this step done <span>○</span></button>` : ''}
       <div class="m-home-glow" aria-hidden="true"></div><div class="m-home-orbit" aria-hidden="true"><i></i><b></b><span>✦</span></div>
-    </section>
+    </section>`;
+  const capture = `<button class="m-home-capture" onclick="openModal()"><span>＋</span><span>Catch a thought before it wanders</span><b>↗</b></button>`;
+
+  // Simple mode: only the next step, capture and focus (spec §4.2).
+  if (prefs.simple) return `<div class="m-home m-home--simple">${top}${focusCard}${capture}</div>`;
+
+  return `<div class="m-home">
+    ${top}
+    <header class="m-home-heading"><div><div class="m-home-date">${mEsc(date)} <span>·</span> ${mEsc(mRoleLabel())}</div><h1>${greeting},<br><span>${name}.</span></h1><p>Let’s make the next thing easier to begin.</p></div><div class="m-home-spark" aria-hidden="true"><i></i><b></b><span>✳</span></div></header>
+    ${focusCard}
     <section class="m-home-stats" aria-label="Today at a glance"><div class="m-home-stat"><span class="m-home-stat-icon">↗</span><div><strong>${completed}<span>/${tasks.length}</span></strong><small>steps moved</small></div><div class="m-home-mini-progress" style="--m-progress:${progress}%"><i></i></div></div><div class="m-home-stat m-home-stat-right"><span class="m-home-stat-icon">◷</span><div><strong>${weeklyMinutes()}<span>m</span></strong><small>focus this week</small></div><button class="m-home-stat-link" onclick="go('History')" aria-label="View focus history">↗</button></div></section>
-    <section class="m-home-steps"><div class="m-home-section-head"><div><div class="m-home-overline">KEEP IT LIGHT</div><h2>Your next steps</h2></div><button onclick="go('Tasks')">See all <span>↗</span></button></div><div class="m-home-task-list">${taskList}</div><button class="m-home-capture" onclick="openModal()"><span>＋</span><span>Catch a thought before it wanders</span><b>↗</b></button></section>
+    <section class="m-home-steps"><div class="m-home-section-head"><div><div class="m-home-overline">KEEP IT LIGHT</div><h2>Your next steps</h2></div><button onclick="go('Tasks')">See all <span>↗</span></button></div><div class="m-home-task-list">${taskList}</div>${capture}</section>
     <section class="m-home-lift"><div class="m-home-lift-icon" aria-hidden="true">✳</div><div><div class="m-home-overline">A LITTLE LIFT</div><strong>${mEsc(mPersonalQuote())}</strong></div><button aria-label="Open Daily Lift mini-reels" onclick="go('Videos')">↗</button></section>
     <div class="m-home-shortcuts"><button onclick="go('Videos')"><span>▶</span>Daily Lift</button><button onclick="go('Tomorrow')"><span>☼</span>Tomorrow</button><button onclick="go('Music')"><span>♫</span>Focus sounds</button></div>
   </div>`;
@@ -1374,10 +1381,10 @@ function mDecorateScreenMarkup(markup) {
     markup = markup
       .replace('Your space', 'Tools & options')
       .replace('The right tool for this moment.', 'Your focus tools, plans, and personal settings.');
-    markup += `<div class="morrow-kicker">Build your Morrow workspace</div><div class="morrow-grid">${mActionCard('▶', 'Focus', 'Choose a method and a voice.', 'Focus')}${mActionCard('✧', '30-day course', 'Learn one practical tool at a time.', 'Course')}${mActionCard('◷', 'Workday map', 'Make the day less blank.', 'Workday')}${mActionCard('☾', 'Sleep rhythm', 'Set your own wind-down and wake reminders.', 'Sleep')}${mActionCard('◎', 'Accountability circle', 'Share only what you choose.', 'Circle')}${mActionCard('♥', 'Care & safety', 'Your trusted contact and local support.', 'Care')}${mActionCard('♧', 'Profile & goals', 'Tune Morrow to your life.', 'Profile')}${mActionCard('◉', 'Membership', 'Compare Free and Plus previews.', 'Membership')}</div><div class="morrow-banner"><strong>Make the app feel right</strong><p>Choose Sunlit, Rain Room, Golden Hour, or Night Sky in settings. Each scene changes the workspace light and atmosphere.</p></div>`;
+    markup += `<div class="morrow-kicker">Build your Morrow workspace</div><div class="morrow-grid">${mActionCard('▶', 'Focus', 'Choose a method and a voice.', 'Focus')}${mActionCard('✧', '30-day course', 'Learn one practical tool at a time.', 'Course')}${mActionCard('◷', 'Workday map', 'Make the day less blank.', 'Workday')}${mActionCard('☾', 'Sleep rhythm', 'Set your own wind-down and wake reminders.', 'Sleep')}${mActionCard('◎', 'Accountability circle', 'Share only what you choose.', 'Circle')}${mActionCard('♥', 'Care & safety', 'Your trusted contact and local support.', 'Care')}${mActionCard('♧', 'Profile & goals', 'Tune Morrow to your life.', 'Profile')}${mActionCard('◉', 'Membership', 'Compare Free and Plus previews.', 'Membership')}</div><div class="morrow-banner"><strong>Make the app feel right</strong><p>Choose Sunlit, Rain Room, Golden Hour, or Night Sky in settings. Each scene changes the workspace light and atmosphere. It is a visual mood, not live weather.</p></div>`;
   }
   if (page === 'Settings')
-    markup += `<div class="morrow-kicker">Morrow workspace</div><button class="card med-row" style="width:100%;text-align:left;color:inherit;cursor:pointer" onclick="go('Profile')"><div><div class="taskname">Personal details and goals</div><div class="meta">${mEsc(mRoleLabel())} · ${mEsc(mFriendlyGoal())}</div></div><span class="lime">↗</span></button><div class="card priority m-weather-settings"><div class="taskname">Set the atmosphere</div><div class="meta">Give your workspace a little weather. Choose a scene for every screen.</div><div class="m-weather-picker" role="group" aria-label="Choose your visual atmosphere">${[
+    markup += `<div class="morrow-kicker">Morrow workspace</div><button class="card med-row" style="width:100%;text-align:left;color:inherit;cursor:pointer" onclick="go('Profile')"><div><div class="taskname">Personal details and goals</div><div class="meta">${mEsc(mRoleLabel())} · ${mEsc(mFriendlyGoal())}</div></div><span class="lime">↗</span></button><div class="card priority m-weather-settings"><div class="taskname">Set the atmosphere</div><div class="meta">Choose a light-and-motion scene for every screen. It is a visual mood, not live weather, and it stays still in quiet or low-stimulation mode.</div><div class="m-weather-picker" role="group" aria-label="Choose your visual atmosphere">${[
       ['clear', 'Sunlit', 'Soft light and floating motes'],
       ['rain', 'Rain room', 'Falling rain and water glow'],
       ['dusk', 'Golden hour', 'Warm horizon and fireflies'],
@@ -2071,21 +2078,27 @@ function mSetWeather(weather) {
 }
 let mWinCelebrationCount = 0;
 let mWinCelebrationTimer = 0;
+function mCelebrationIsCalm() {
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return !!(prefs.quiet || prefs.theme === 'low' || reduced);
+}
 function mCelebrateTaskCompletion() {
   const app = document.querySelector('.app');
   if (!app) return;
   const name = mProfile.name ? `, ${mProfile.name}` : '';
   const messages = [
-    `That was a BIG win${name}! You showed up and followed through.`,
-    `Look at you go${name}! You made it happen.`,
-    `You did the thing${name}. Take a bow — you earned this moment.`,
-    `One more promise kept${name}. Let yourself feel proud.`,
+    `Step done${name}. You followed through.`,
+    `Nice work${name}. That one is off your mind.`,
+    `You did the thing${name}. Let yourself notice it.`,
+    `One more step moved${name}. Well done.`,
   ];
   const message = messages[mWinCelebrationCount % messages.length];
+  mWinCelebrationCount += 1;
+  toast(message);
+  // Quiet mode, low stimulation and reduced motion get the gentle toast only.
+  if (mCelebrationIsCalm()) return;
   const detail = app.querySelector('.m-win-message__detail');
   if (detail) detail.textContent = message;
-  toast(message);
-  mWinCelebrationCount += 1;
   window.clearTimeout(mWinCelebrationTimer);
   app.classList.remove('m-win-celebrating');
   void app.offsetWidth;
@@ -2437,152 +2450,6 @@ mAIHTML = function () {
       mActionCard('◷', 'Choose a focus method', 'Pomodoro, short sprint, or deep work.', 'Focus') +
       mActionCard('▤', 'Plan tomorrow', 'Leave buffer for the unexpected.', 'Tomorrow') +
       '</div>',
-  );
-};
-mFocusHTML = function () {
-  const method = mMethods[mFocusMethod] || mMethods['Gentle · 15 / 3'];
-  const voices = mVoiceList();
-  const options = voices
-    .map(function (v) {
-      return (
-        '<option value="' +
-        mEsc(v.voiceURI) +
-        '"' +
-        (mVoiceURI === v.voiceURI ? ' selected' : '') +
-        '>' +
-        mEsc(v.name) +
-        ' · ' +
-        mEsc(v.lang) +
-        '</option>'
-      );
-    })
-    .join('');
-  const current =
-    tasks.find(function (t) {
-      return t.id === mCurrentFocusTaskId && !done.has(t.id);
-    }) ||
-    tasks.find(function (t) {
-      return !done.has(t.id);
-    });
-  const themes = [
-    ['clear', 'Sunlit'],
-    ['rain', 'Rain room'],
-    ['dusk', 'Golden hour'],
-    ['night', 'Night sky'],
-  ];
-  return mPage(
-    'Focus, in your own rhythm',
-    'Your start button brings your chosen sound and visual atmosphere into the session.',
-    '<div class="morrow-stage mFocusStage"><span class="eyetag">' +
-      (mIsBreak ? 'A SMALL RESET' : 'ONE THING AT A TIME') +
-      '</span>' +
-      '<h2 id="timer">' +
-      timeFmt() +
-      '</h2><p>' +
-      (current ? 'Your step: ' + mEsc(current.name) : 'Choose one task or enjoy an open focus block.') +
-      '</p>' +
-      '<div class="mFocusActions"><button class="control" onclick="resetTimer()">Reset</button><button class="control primary" onclick="toggleTimer()">' +
-      (running ? 'Pause focus' : 'Start focus · sound + scene') +
-      '</button></div>' +
-      '<div class="mFocusNow">' +
-      (running
-        ? 'In session · ' +
-          mEsc(soundLabels[soundKind]) +
-          ' · ' +
-          mEsc(
-            themes.find(function (x) {
-              return x[0] === mWeather;
-            })[1],
-          )
-        : 'Ready · ' +
-          mEsc(soundLabels[soundKind]) +
-          ' + ' +
-          mEsc(
-            themes.find(function (x) {
-              return x[0] === mWeather;
-            })[1],
-          )) +
-      '</div></div>' +
-      '<div class="morrow-plan mFocusChoices"><div class="eyetag">SET THE FEEL OF THIS SESSION</div><h3>Your focus sound</h3>' +
-      '<p>These are calm built-in soundscapes. Pick one before you start; it will begin with the timer.</p>' +
-      '<div class="soundrow">' +
-      Object.keys(soundLabels)
-        .map(function (key) {
-          return (
-            '<button class="soundchip ' +
-            (soundKind === key ? 'selected' : '') +
-            '" onclick="chooseSound(\'' +
-            key +
-            '\')">' +
-            mEsc(soundLabels[key]) +
-            '</button>'
-          );
-        })
-        .join('') +
-      '</div><div class="mThemeRow"><span>App atmosphere</span><div>' +
-      themes
-        .map(function (x) {
-          return (
-            '<button class="toggle mThemeChip ' +
-            (mWeather === x[0] ? 'active' : '') +
-            '" aria-pressed="' +
-            (mWeather === x[0] ? 'true' : 'false') +
-            '" onclick="mSetWeather(\'' +
-            x[0] +
-            '\')">' +
-            x[1] +
-            '</button>'
-          );
-        })
-        .join('') +
-      '</div></div>' +
-      '<div class="mFocusChoiceNote">Start focus plays ' +
-      mEsc(soundLabels[soundKind]) +
-      ' and switches to ' +
-      mEsc(
-        themes.find(function (x) {
-          return x[0] === mWeather;
-        })[1],
-      ) +
-      '.</div>' +
-      '<div class="mFocusVolume"><label for="mFocusVolume">Sound level</label><span>' +
-      Math.round(soundVolume * 100) +
-      '%</span></div>' +
-      '<input id="mFocusVolume" class="volume" aria-label="Soundscape volume" type="range" min="0" max="0.55" step="0.01" value="' +
-      soundVolume +
-      '" oninput="setSoundVolume(this.value)">' +
-      '<button class="toggle" style="margin-top:10px" onclick="go(\'Music\')">Connect to a music app ↗</button>' +
-      '</div>' +
-      '<div class="morrow-plan"><div class="eyetag">CHOOSE YOUR RHYTHM</div><div class="meta">Current: ' +
-      mEsc(mFocusMethod) +
-      ' · break ' +
-      method.rest +
-      ' min</div>' +
-      '<p class="small">' +
-      mEsc(mRecommend()) +
-      '</p><label class="small" for="mTechnique">Focus rhythm</label><select class="morrow-field" id="mTechnique" onchange="mSetFocusMethod(this.value)">' +
-      Object.keys(mMethods)
-        .map(function (x) {
-          return '<option' + (x === mFocusMethod ? ' selected' : '') + '>' + mEsc(x) + '</option>';
-        })
-        .join('') +
-      '</select><button class="toggle" onclick="mStartBreak()">Start a ' +
-      method.rest +
-      '-minute reset</button>' +
-      '<button class="toggle" style="margin-left:6px" onclick="mToggleFocusLock()">' +
-      (mFocusLocked ? 'Unlock Morrow' : 'Enter app focus lock') +
-      '</button></div>' +
-      '<div class="morrow-voice"><div class="row"><div><div class="eyetag">VOICE CUES · OFF BY DEFAULT</div>' +
-      '<div class="meta">No spoken prompt will interrupt your session unless you choose a voice and turn cues on.</div></div><span class="lime">◌</span></div>' +
-      '<label class="small" for="mVoiceSelect">Installed focus voice</label><select class="morrow-field" id="mVoiceSelect" onchange="mChooseVoice(this.value)"><option value="">Choose an installed voice</option>' +
-      options +
-      '</select>' +
-      '<label class="small mVoiceToggle"><input type="checkbox" ' +
-      (mVoicePrompts ? 'checked' : '') +
-      ' onchange="mToggleVoicePrompts(this.checked)"> Enable brief start and finish cues</label>' +
-      '<button class="toggle" style="margin-top:8px" onclick="mPreviewVoice()">Preview selected voice</button>' +
-      '<p class="morrow-footnote">Voice quality depends on the voices installed on this device. If none sound good, leave cues off.</p></div>' +
-      '<div class="morrow-banner"><strong>Focus stays in your control</strong><p>Pausing stops the local focus sound. A browser cannot start Spotify or Apple Music inside your account; use the music app connection to choose a track.</p></div>',
   );
 };
 chooseSound = function (kind) {

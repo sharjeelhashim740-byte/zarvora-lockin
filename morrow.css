@@ -3046,3 +3046,16 @@ body[data-theme='low'] .m-focus-task-card {
     animation: none;
   }
 }
+
+/* Low stimulation: no ambient scenes, no celebration overlay, no motion (spec §2 themes). */
+body[data-theme='low'] .weather-world,
+body[data-theme='low'] .m-win-fx,
+body.quiet .m-win-fx {
+  display: none !important;
+}
+body[data-theme='low'] *,
+body[data-theme='low'] *::before,
+body[data-theme='low'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
