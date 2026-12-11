@@ -22,5 +22,5 @@ PAYMENTS_PROVIDER = ""
 [[d1_databases]]
 binding = "DB"
 database_name = "zarvora-lockin"
-database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+database_id = "d55636f7-29c9-458e-8375-b6459adbe7cb"
 migrations_dir = "worker/migrations"
