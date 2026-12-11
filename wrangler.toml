@@ -1,0 +1,26 @@
+# Cloudflare Workers config for Zarvora Lockin: one Worker serves the website, the app and the API.
+# Secrets are set with `wrangler secret put NAME`, never written here.
+name = "zarvora-lockin"
+main = "worker/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "site-dist"
+binding = "ASSETS"
+run_worker_first = true   # every request gets the security headers from the Worker
+not_found_handling = "none"
+
+[vars]
+APP_URL = "https://zarvora-lockin.zarvora79.workers.dev"
+# Same Google sign-in client as the ZARVORA app; this Worker's callback URL must be added to it.
+GOOGLE_CLIENT_ID = "991184061676-7hpgmsuiv8ibure599djrk508j0754og.apps.googleusercontent.com"
+# Payments stay off until the PayFast adapter is built and the founder approves going live.
+PAYMENTS_PROVIDER = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zarvora-lockin"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+migrations_dir = "worker/migrations"

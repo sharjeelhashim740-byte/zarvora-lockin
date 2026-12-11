@@ -35,9 +35,16 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      // The real account server with a throwaway in-memory database, serving the built app.
-      command: 'node server/index.mjs',
-      env: { PORT: '4174', DB_PATH: ':memory:', STATIC_DIR: 'dist', PAYMENTS_PROVIDER: 'sandbox' },
+      // The Lockin Worker run locally (SQLite stand-in for D1), serving the built app, with a stand-in
+      // Google sign-in page and test payments. Only possible on localhost.
+      command: 'node worker/dev-server.mjs',
+      env: {
+        PORT: '4174',
+        STATIC_DIR: 'dist',
+        DEV_LOGIN: '1',
+        PAYMENTS_PROVIDER: 'sandbox',
+        ALLOW_TEST_PAYMENTS: '1',
+      },
       url: 'http://127.0.0.1:4174/api/health',
       reuseExistingServer: false,
       timeout: 30_000,

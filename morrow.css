@@ -3333,3 +3333,23 @@ body.m-free .navitem[data-morrow-action-click*="go('Projects')"] .navicon::after
   outline: 3px solid var(--lime, #c2f33b);
   outline-offset: 2px;
 }
+
+.m-google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.m-google-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1a73e8;
+  font:
+    800 15px Manrope,
+    sans-serif;
+}

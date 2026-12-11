@@ -87,6 +87,11 @@ Optional private protection encrypts medication labels, a clinician phone, and t
 
 The short tools are editable prompts, not treatment claims. Public health guidance describes external reminders, a single capture place, routines, visible time cues, and smaller task steps as options that some people find useful; fit varies by person. See [NHS ADHD strategies and support](https://www.leicspart.nhs.uk/while-you-wait/adhd/strategies-and-support/), [NHS guidance on adult ADHD](https://www.nhs.uk/conditions/adhd-adults/), and [ADHDadultUK video guides](https://www.adhdadult.uk/video-guides/). Lockin does not copy external videos into the product.
 
-## Hosting notes
+## Hosting (Cloudflare Workers, free)
 
-Serve the built `dist/` directory over HTTPS (localhost also works for development). Configure the host with the same Content Security Policy in `vite.config.js`; `frame-ancestors` must be sent as an HTTP header because browsers ignore it in a meta policy. The included `robots.txt` permits crawling; update it if launch policy changes. Keep the `dist/` base path and manifest paths consistent if deploying under a subdirectory.
+One Cloudflare Worker (`worker/`, config in `wrangler.toml`) serves the website (`site-dist/`), the app at `/app/`, and the account API. Accounts, referral codes, orders and Pro status live in Cloudflare D1. Sign-in uses Google (OpenID Connect with PKCE). No passwords are stored, and the server checks Google's signature itself.
+
+- Local run: `pnpm build:site`, then `PORT=8787 STATIC_DIR=site-dist DEV_LOGIN=1 pnpm dev:worker`. `DEV_LOGIN` shows a stand-in Google page, on localhost only.
+- In Cloudflare's own runtime, locally: `npx wrangler d1 migrations apply zarvora-lockin --local`, then `npx wrangler dev --local`.
+- Tests: `pnpm test` runs the Worker against a SQLite stand-in for D1, with a pretend Google that signs real RS256 tokens. Browser tests start the local Worker on port 4174.
+- Going live: see [docs/DEPLOY.md](docs/DEPLOY.md). Every deploy needs the founder's OK.

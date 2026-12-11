@@ -120,7 +120,7 @@ window.MorrowPlan = Object.freeze({
 
 // ---- Account (sign-in, referral code, Pro status from the server) ------------------
 // Same-origin JSON API with an HttpOnly session cookie; the app never sees the token.
-const accountState = { status: 'checking', profile: null, payments: null };
+const accountState = { status: 'checking', profile: null, payments: null, signIn: false };
 function announceAccount() {
   window.dispatchEvent(new CustomEvent('morrow:account', { detail: { status: accountState.status } }));
 }
@@ -154,6 +154,7 @@ async function refreshAccount() {
   const health = await apiCall('/api/health');
   // A static host may answer any path with the app page, so insist on the real JSON reply.
   accountState.payments = health.ok && health.data.payments ? health.data.payments : null;
+  accountState.signIn = health.ok && health.data.signIn === true;
   if (!health.ok || health.data.ok !== true) {
     // Offline or a copy of the app without the account server: keep the cached plan.
     accountState.status = health.offline ? 'offline' : 'unavailable';
@@ -170,20 +171,19 @@ async function refreshAccount() {
   return accountState;
 }
 window.MorrowAccount = Object.freeze({
-  state: () => ({ status: accountState.status, profile: accountState.profile, payments: accountState.payments }),
+  state: () => ({
+    status: accountState.status,
+    profile: accountState.profile,
+    payments: accountState.payments,
+    signIn: accountState.signIn,
+  }),
   refresh: refreshAccount,
-  async signUp(email, password, referralCode) {
-    const result = await apiCall('/api/signup', {
-      method: 'POST',
-      body: { email, password, ...(referralCode ? { referralCode } : {}) },
-    });
-    if (result.ok) applyProfile(result.data);
-    return result;
-  },
-  async signIn(email, password) {
-    const result = await apiCall('/api/login', { method: 'POST', body: { email, password } });
-    if (result.ok) applyProfile(result.data);
-    return result;
+  // Google sign-in is a full-page trip to Google and back; a referral code is carried along for new accounts.
+  signInUrl(referralCode) {
+    const query = new URLSearchParams({ return: location.pathname });
+    const code = normalizeReferralCode(referralCode);
+    if (code.ok) query.set('ref', code.code);
+    return '/api/auth/google/start?' + query.toString();
   },
   async signOut() {
     const result = await apiCall('/api/logout', { method: 'POST', body: {} });
@@ -206,8 +206,8 @@ window.MorrowAccount = Object.freeze({
     if (result.ok && result.data.email) applyProfile(result.data);
     return result;
   },
-  async deleteAccount(password) {
-    const result = await apiCall('/api/account', { method: 'DELETE', body: { password } });
+  async deleteAccount() {
+    const result = await apiCall('/api/account', { method: 'DELETE', body: {} });
     if (result.ok) applyProfile(null);
     return result;
   },

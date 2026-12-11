@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-// Runs against the real Zarvora Lockin server (see playwright.config.js, port 4174).
+// Runs against the Lockin Worker run locally (see playwright.config.js, port 4174), where a stand-in
+// page replaces Google's account picker. Only possible on localhost with DEV_LOGIN=1.
 const SERVER = 'http://127.0.0.1:4174';
-// Full account journeys do several deliberate (slow) password checks.
 test.describe.configure({ timeout: 60_000 });
 
 async function finishSetup(page) {
@@ -20,82 +20,80 @@ async function finishSetup(page) {
   await expect(page.getByText('ZARVORA LOCKIN')).toBeVisible();
 }
 
-test('creates an account with a friend’s referral code, signs out, back in, and deletes it', async ({
+// Tap "Continue with Google", pick the account on the stand-in page, land back in the app.
+async function googleSignIn(page, email, referral = '') {
+  await page.evaluate(() => window.go('Account'));
+  if (referral) await page.locator('#mAccountReferral').fill(referral);
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(page.getByRole('heading', { name: 'Pretend Google account' })).toBeVisible();
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.locator('#toast')).toContainText('Signed in');
+  await expect(page.locator('.m-account').first()).toContainText('SIGNED IN');
+}
+
+async function friendCode(playwright, email) {
+  const api = await playwright.request.newContext({ baseURL: SERVER, extraHTTPHeaders: { Origin: SERVER } });
+  await api.post('/api/auth/dev-login', { form: { email, return: '/' }, maxRedirects: 0 });
+  const code = (await (await api.get('/api/me')).json()).referralCode;
+  await api.dispose();
+  return code;
+}
+
+test('signs in with Google and a friend’s code, signs out and back in, and deletes the account', async ({
   page,
   playwright,
 }, testInfo) => {
   const tag = `${testInfo.project.name}-${Date.now()}`;
-  const api = await playwright.request.newContext({ baseURL: SERVER, extraHTTPHeaders: { Origin: SERVER } });
-  const friend = await (
-    await api.post('/api/signup', { data: { email: `friend-${tag}@example.com`, password: 'friend-pass-1' } })
-  ).json();
-  expect(friend.referralCode).toMatch(/^LOCKIN-/);
+  const code = await friendCode(playwright, `friend-${tag}@example.com`);
+  expect(code).toMatch(/^LOCKIN-/);
 
   await finishSetup(page);
-  await page.evaluate(() => window.go('Account'));
   const email = `alex-${tag}@example.com`;
-  await expect(page.locator('#mAccountEmail')).toBeEnabled();
-  await page.locator('#mAccountEmail').fill(email);
-  await page.locator('#mAccountPassword').fill('calm-focus-42');
-  await page.locator('#mAccountReferral').fill(friend.referralCode.toLowerCase());
-  await page.getByRole('button', { name: 'Create account' }).click();
-  const card = page.locator('.m-account');
-  await expect(card).toContainText('SIGNED IN');
+  await googleSignIn(page, email, code.toLowerCase());
+  const card = page.locator('.m-account').first();
   await expect(card).toContainText(email);
   await expect(card).toContainText('Referral applied');
   await expect(page.locator('.m-referral-mine')).toHaveText(/^LOCKIN-[A-Z2-9]{6}$/);
-  expect(await page.evaluate(() => document.cookie)).toBe(''); // session cookie is HttpOnly
+  expect(page.url()).not.toContain('signin=');
+  expect(await page.evaluate(() => document.cookie)).toBe(''); // the session cookie is HttpOnly
 
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.locator('#mAccountEmail')).toBeEnabled();
-  await page.locator('#mAccountEmail').fill(email);
-  await page.locator('#mAccountPassword').fill('wrong-password');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('alert')).toContainText('do not match');
-  await expect(page.locator('#mAccountEmail')).toHaveValue(email);
-  await page.locator('#mAccountPassword').fill('calm-focus-42');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(card).toContainText('SIGNED IN');
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
+  await googleSignIn(page, email);
 
-  // A reload keeps the session.
-  await page.reload();
+  await page.reload(); // the session survives a reload
   await page.evaluate(() => window.go('Account'));
   await expect(page.locator('.m-account').first()).toContainText(email);
 
   page.on('dialog', (dialog) => dialog.accept());
   await page.locator('.m-account-danger summary').click();
-  await page.locator('#mAccountDeletePassword').fill('calm-focus-42');
   await page.getByRole('button', { name: 'Delete account' }).click();
-  await expect(page.locator('#mAccountEmail')).toBeEnabled();
-  const gone = await api.post('/api/login', { data: { email, password: 'calm-focus-42' } });
-  expect(gone.status()).toBe(401);
-  await api.dispose();
+  await expect(page.locator('#toast')).toContainText('Your account was deleted');
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
+});
+
+test('tells the person when a referral code was not found', async ({ page }, testInfo) => {
+  await finishSetup(page);
+  await page.evaluate(() => window.go('Account'));
+  await page.locator('#mAccountReferral').fill('LOCKIN-ZZZZZZ');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await page.getByLabel('Email').fill(`nocode-${testInfo.project.name}-${Date.now()}@example.com`);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.locator('#toast')).toContainText('referral code was not found');
 });
 
 test.describe('website checkout (test payments)', () => {
   test.use({ timezoneId: 'Asia/Karachi' });
 
-  async function signUp(page, playwright, testInfo, { referral = true } = {}) {
-    const tag = `${testInfo.project.name}-${Date.now()}`;
-    const api = await playwright.request.newContext({ baseURL: SERVER, extraHTTPHeaders: { Origin: SERVER } });
-    const friend = await (
-      await api.post('/api/signup', { data: { email: `pal-${tag}@example.com`, password: 'friend-pass-1' } })
-    ).json();
-    await api.dispose();
-    await finishSetup(page);
-    await page.evaluate(() => window.go('Account'));
-    await page.locator('#mAccountEmail').fill(`buyer-${tag}@example.com`);
-    await page.locator('#mAccountPassword').fill('calm-focus-42');
-    if (referral) await page.locator('#mAccountReferral').fill(friend.referralCode);
-    await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page.locator('.m-account').first()).toContainText('SIGNED IN');
-  }
-
   test('buys 3 months with the referral discount and comes back with Pro on', async ({
     page,
     playwright,
   }, testInfo) => {
-    await signUp(page, playwright, testInfo);
+    const tag = `${testInfo.project.name}-${Date.now()}`;
+    const code = await friendCode(playwright, `pal-${tag}@example.com`);
+    await finishSetup(page);
+    await googleSignIn(page, `buyer-${tag}@example.com`, code);
     await page.evaluate(() => window.go('Membership'));
     const picker = page.getByRole('radiogroup', { name: 'How long would you like Pro?' });
     await expect(picker.getByRole('radio', { name: /1 month/ })).toHaveAttribute('aria-checked', 'true');
@@ -117,8 +115,9 @@ test.describe('website checkout (test payments)', () => {
     await expect(page.locator('.m-checkout')).not.toContainText('Referral discount');
   });
 
-  test('a cancelled payment changes nothing', async ({ page, playwright }, testInfo) => {
-    await signUp(page, playwright, testInfo, { referral: false });
+  test('a cancelled payment changes nothing', async ({ page }, testInfo) => {
+    await finishSetup(page);
+    await googleSignIn(page, `cancel-${testInfo.project.name}-${Date.now()}@example.com`);
     await page.evaluate(() => window.go('Membership'));
     await page.getByRole('button', { name: /Pay Rs 230/ }).click();
     await page.getByRole('button', { name: 'Cancel' }).click();

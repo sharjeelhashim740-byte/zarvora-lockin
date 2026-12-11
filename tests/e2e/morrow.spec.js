@@ -345,7 +345,7 @@ test.describe('free plan', () => {
     await expect(page.locator('.m-referral-saved')).toContainText('LOCKIN-7KQ2XD');
     // No account server behind this preview: sign-in stays off and says so, the code waits for sign-up.
     await page.evaluate(() => window.go('Account'));
-    await expect(page.locator('#mAccountEmail')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
     await expect(page.locator('#mAccountReferral')).toHaveValue('LOCKIN-7KQ2XD');
     await expect(page.locator('.m-account')).toContainText('Sign-in is not available right now');
   });

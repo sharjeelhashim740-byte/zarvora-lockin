@@ -3080,7 +3080,7 @@ function mMembershipHTML() {
 const mAccount = window.MorrowAccount;
 let mAccountBusy = false;
 let mAccountMessage = '';
-let mAccountEmailDraft = '';
+let mAccountReauth = false;
 
 function mAccountField(id) {
   return document.getElementById(id)?.value || '';
@@ -3100,36 +3100,47 @@ async function mAccountRun(task) {
   }
 }
 
-function mAccountSignIn() {
-  const email = mAccountField('mAccountEmail');
-  mAccountEmailDraft = email;
-  const password = mAccountField('mAccountPassword');
-  mAccountRun(async () => {
-    const result = await mAccount.signIn(email, password);
-    if (result.ok) toast('Signed in');
-    return result;
-  });
-}
-
-function mAccountSignUp() {
-  const email = mAccountField('mAccountEmail');
-  mAccountEmailDraft = email;
-  const password = mAccountField('mAccountPassword');
+// Sign-in goes to Google and comes back; a typed or saved referral code rides along for new accounts.
+function mAccountGoogle() {
+  if (!mAccount) return;
   const typed = mAccountField('mAccountReferral').trim();
   if (typed && !mPlan.normalizeReferralCode(typed).ok) {
     mAccountMessage = 'That referral code does not look right. It looks like LOCKIN-7KQ2XD.';
     render();
     return;
   }
-  const code = typed || mPlan.read().referralCode;
-  mAccountRun(async () => {
-    const result = await mAccount.signUp(email, password, code);
-    if (result.ok) {
-      if (code) mPlan.clearReferralCode();
-      toast('Your account is ready');
-    }
-    return result;
-  });
+  location.assign(mAccount.signInUrl(typed || mPlan.read().referralCode));
+}
+
+// Back from Google: /app/?signin=ok
+const mSignInReturn = (() => {
+  const params = new URLSearchParams(location.search);
+  const status = params.get('signin');
+  if (!status) return null;
+  params.delete('signin');
+  const rest = params.toString();
+  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  return status;
+})();
+
+function mHandleSignInReturn() {
+  if (!mSignInReturn || mHandleSignInReturn.done || !mAccount) return;
+  if (mAccount.state().status === 'checking') return;
+  mHandleSignInReturn.done = true;
+  const messages = {
+    ok: 'Signed in',
+    'ok-referral-unknown': 'Signed in. That referral code was not found, so no discount was added.',
+    cancelled: 'Sign-in was cancelled.',
+    expired: 'That sign-in took too long. Please try again.',
+    failed: 'Google sign-in did not complete. Please try again.',
+    unavailable: 'Sign-in is not available right now.',
+  };
+  if (mSignInReturn.startsWith('ok')) {
+    mPlan.clearReferralCode(); // the server has it now (or said it was unknown)
+    mAccountReauth = false;
+  }
+  toast(messages[mSignInReturn] || 'Sign-in did not complete.');
+  if (page !== 'Setup') go('Account');
 }
 
 function mAccountSignOut() {
@@ -3141,16 +3152,11 @@ function mAccountSignOut() {
 }
 
 function mAccountDelete() {
-  const password = mAccountField('mAccountDeletePassword');
-  if (!password) {
-    mAccountMessage = 'Type your password to delete your account.';
-    render();
-    return;
-  }
   if (!confirm('Delete your Zarvora Lockin account? Your tasks on this device stay here.')) return;
   mAccountRun(async () => {
-    const result = await mAccount.deleteAccount(password);
+    const result = await mAccount.deleteAccount();
     if (result.ok) toast('Your account was deleted');
+    mAccountReauth = !result.ok && !!result.data?.reauth;
     return result;
   });
 }
@@ -3167,8 +3173,12 @@ function mAccountCopyCode() {
 window.addEventListener('morrow:account', () => {
   if (['Account', 'Membership', 'More', 'Settings'].includes(page)) render();
   mHandlePaymentReturn();
+  mHandleSignInReturn();
 });
-setTimeout(mHandlePaymentReturn, 0);
+setTimeout(() => {
+  mHandlePaymentReturn();
+  mHandleSignInReturn();
+}, 0);
 
 function mAccountNote() {
   return mAccountMessage ? `<p class="m-account-error" role="alert">${mEsc(mAccountMessage)}</p>` : '';
@@ -3184,22 +3194,19 @@ function mAccountSignedInHTML(profile) {
   return `<div class="morrow-plan m-account"><div class="eyetag">SIGNED IN</div><h3>${mEsc(profile.email)}</h3><p>${planLine}</p>${referral}
       <div class="m-account-actions"><button class="toggle" onclick="go('Membership')">Your plan</button><button class="toggle" ${mAccountBusy ? 'disabled' : ''} onclick="mAccountSignOut()">Sign out</button></div>${mAccountNote()}</div>
     <div class="morrow-plan"><div class="eyetag">INVITE FRIENDS</div><h3>Your referral code</h3><p class="m-referral-mine">${mEsc(profile.referralCode)}</p><p>Friends who use it when they create an account get their first month of Pro discounted.</p><button class="toggle" onclick="mAccountCopyCode()">Copy code</button></div>
-    <details class="morrow-plan m-account-danger"><summary>Delete my account</summary><p>This deletes your email, plan and referral details from our server. Tasks saved on this device stay here.</p><label class="small" for="mAccountDeletePassword">Password</label><input class="morrow-field" id="mAccountDeletePassword" type="password" autocomplete="current-password"><button class="toggle" ${mAccountBusy ? 'disabled' : ''} onclick="mAccountDelete()">Delete account</button></details>`;
+    <details class="morrow-plan m-account-danger" ${mAccountReauth ? 'open' : ''}><summary>Delete my account</summary><p>This deletes your email, plan and referral details from our server. Tasks saved on this device stay here.</p>${mAccountReauth ? `${mAccountNote()}<button class="primary-wide" onclick="mAccountGoogle()">Sign in again with Google</button>` : `<button class="toggle" ${mAccountBusy ? 'disabled' : ''} onclick="mAccountDelete()">Delete account</button>`}</details>`;
 }
 
 function mAccountSignedOutHTML(available) {
   const off = available ? '' : 'disabled';
-  const busy = mAccountBusy ? 'disabled' : '';
   const saved = mPlan.read().referralCode;
   const note = available
     ? 'Lockin works without an account. You only need one for Pro and to use it on more than one device.'
     : 'Sign-in is not available right now. Lockin still works fully on this device.';
   return `<div class="morrow-plan m-account"><div class="eyetag">SIGN IN OR CREATE AN ACCOUNT</div><h3>Keep Pro on all your devices</h3><p>${note}</p>
-      <label class="small" for="mAccountEmail">Email</label><input class="morrow-field" id="mAccountEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" value="${mEsc(mAccountEmailDraft)}" ${off}>
-      <label class="small" for="mAccountPassword">Password · at least 8 characters</label><input class="morrow-field" id="mAccountPassword" type="password" autocomplete="current-password" maxlength="200" ${off}>
       <label class="small" for="mAccountReferral">Referral code <span>(optional, for new accounts)</span></label><input class="morrow-field m-referral-input" id="mAccountReferral" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="LOCKIN-7KQ2XD" value="${mEsc(saved)}" ${off}>
-      <div class="m-account-actions"><button class="primary-wide" ${off} ${busy} onclick="mAccountSignIn()">Sign in</button><button class="toggle" ${off} ${busy} onclick="mAccountSignUp()">Create account</button></div>
-      ${mAccountNote()}<p class="morrow-footnote">We only store your email, a protected version of your password, your plan and referral details. Your tasks stay on this device.</p></div>`;
+      <button class="primary-wide m-google-button" ${off} onclick="mAccountGoogle()"><span class="m-google-mark" aria-hidden="true">G</span>Continue with Google</button>
+      ${mAccountNote()}<p class="morrow-footnote">Google tells us only your email address. We store your email, plan and referral details, never a password. Your tasks stay on this device.</p></div>`;
 }
 
 function mAccountHTML() {
@@ -3209,7 +3216,7 @@ function mAccountHTML() {
       ? mAccountSignedInHTML(state.profile)
       : state.status === 'checking'
         ? '<div class="morrow-plan m-account"><p role="status">Checking your account…</p></div>'
-        : mAccountSignedOutHTML(state.status === 'signed-out');
+        : mAccountSignedOutHTML(state.status === 'signed-out' && state.signIn);
   return mPage(
     'Your account',
     state.status === 'signed-in' ? 'Your Zarvora Lockin account.' : 'Sign in to keep Pro on every device.',

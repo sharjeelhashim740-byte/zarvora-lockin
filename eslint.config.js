@@ -24,17 +24,32 @@ export default [
     },
   },
   {
-    files: ['server/**/*.mjs', 'scripts/**/*.mjs'],
+    files: ['worker/**/*.js', 'worker/**/*.mjs', 'scripts/**/*.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
-      globals: { console: 'readonly', process: 'readonly', Buffer: 'readonly', URL: 'readonly' },
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        Buffer: 'readonly',
+        URL: 'readonly',
+        URLSearchParams: 'readonly',
+        crypto: 'readonly',
+        Response: 'readonly',
+        Request: 'readonly',
+        Headers: 'readonly',
+        fetch: 'readonly',
+        atob: 'readonly',
+        btoa: 'readonly',
+        TextEncoder: 'readonly',
+        TextDecoder: 'readonly',
+      },
     },
     rules: { 'no-eval': 'error', 'no-new-func': 'error', 'no-unused-vars': 'error' },
   },
   // Catch names used without being defined or imported (e.g. a forgotten import).
   {
-    files: ['src/main.js', 'src/core/**/*.js', 'src/ui/**/*.js', 'server/**/*.mjs'],
+    files: ['src/main.js', 'src/core/**/*.js', 'src/ui/**/*.js', 'worker/**/*.js', 'worker/**/*.mjs'],
     languageOptions: {
       globals: {
         AbortController: 'readonly',
