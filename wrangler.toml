@@ -17,6 +17,7 @@ APP_URL = "https://zarvora-lockin.zarvora79.workers.dev"
 # Same Google sign-in client as the ZARVORA app; this Worker's callback URL must be added to it.
 GOOGLE_CLIENT_ID = "991184061676-7hpgmsuiv8ibure599djrk508j0754og.apps.googleusercontent.com"
 # Payments stay off until the PayFast adapter is built and the founder approves going live.
+# "payfast" once PAYFAST_MERCHANT_ID and PAYFAST_SECURED_KEY are set (see docs/DEPLOY.md).
 PAYMENTS_PROVIDER = ""
 
 [[d1_databases]]

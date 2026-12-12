@@ -43,4 +43,17 @@ After deploying, check https://zarvora-lockin.zarvora79.workers.dev/api/health.
 ## Later
 
 - **Own domain** (e.g. `zarvora.app`): add the domain to Cloudflare, attach it to the Worker under **Settings → Domains & Routes**, and update `APP_URL` and the Google redirect URI.
-- **Payments:** they stay off (`PAYMENTS_PROVIDER = ""`) until the PayFast adapter is built from PayFast's integration guide and the founder approves going live. Payment keys go in Worker secrets.
+- **Payments:** off until the steps in "PayFast" below are done.
+
+## PayFast (Pakistan)
+
+The connector is `worker/providers/payfast.js`: hosted checkout, so card and wallet details are typed on PayFast's own page and never reach this server. Pro turns on only when PayFast's `validation_hash` matches.
+
+1. **Merchant account (founder):** sign up at gopayfast.com. PayFast sends a **Merchant ID** and **Secured Key** for the test environment (UAT), then live ones after approval. Ask them to confirm the return and notification fields (`err_code`, `basket_id`, `validation_hash`) match this connector.
+2. **Keys (founder types them; never paste them in chat):**
+   `npx wrangler secret put PAYFAST_MERCHANT_ID` and `npx wrangler secret put PAYFAST_SECURED_KEY`
+3. **Test mode:** set `PAYMENTS_PROVIDER = "payfast"` in `wrangler.toml` and deploy. Checkout uses `ipguat.apps.net.pk` with PayFast's test cards; no real money.
+4. **Live (founder's explicit OK):** put the live keys in the same two secrets, then add to `[vars]`:
+   `PAYFAST_API_BASE = "<live address from PayFast>"` and `PAYFAST_LIVE = "1"`. Both are needed; the live address alone is refused.
+
+Optional: `PAYFAST_MERCHANT_NAME` (default "Zarvora Lockin").

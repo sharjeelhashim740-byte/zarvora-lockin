@@ -378,7 +378,7 @@ export function createApp({
     const raw = await readBody(request, 64 * 1024);
     let event = null;
     try {
-      event = await paymentProvider.verifyWebhook({ raw, headers: request.headers });
+      event = await paymentProvider.verifyWebhook({ raw, headers: request.headers, getOrder: payments.getOrder });
     } catch {
       event = null;
     }
@@ -435,7 +435,8 @@ export function createApp({
     if (request.method === 'POST') {
       for (const [key, value] of new URLSearchParams(await readBody(request, 16 * 1024))) params.append(key, value);
     }
-    const order = await payments.getOrder(params.get('order'));
+    const orderId = params.get('order') || paymentProvider.orderIdFromParams?.(params) || '';
+    const order = await payments.getOrder(orderId);
     if (!order) throw new HttpError(404, 'Not found.');
     let event = null;
     try {

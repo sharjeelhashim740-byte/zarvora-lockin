@@ -88,6 +88,6 @@ describe('payment provider choice', () => {
     expect(pickProvider({})).toBeNull();
     expect(() => pickProvider({ PAYMENTS_PROVIDER: 'sandbox' })).toThrow(/ALLOW_TEST_PAYMENTS/);
     expect(pickProvider({ PAYMENTS_PROVIDER: 'sandbox', ALLOW_TEST_PAYMENTS: '1' }).name).toBe('sandbox');
-    expect(() => pickProvider({ PAYMENTS_PROVIDER: 'payfast' })).toThrow(/integration guide/);
+    expect(() => pickProvider({ PAYMENTS_PROVIDER: 'payfast' })).toThrow(/PAYFAST_MERCHANT_ID/);
   });
 });
