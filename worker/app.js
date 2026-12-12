@@ -6,6 +6,7 @@ import { cookie, escapeHtml, rand, readCookies, sha256 } from './lib.js';
 import { createPaymentStore } from './payments.js';
 import { AiError } from './ai.js';
 import { createRooms, normalizeRoomCode } from './rooms.js';
+import { cleanSpeech } from './tts.js';
 
 const SESSION_COOKIE = 'lockin_session';
 const SESSION_DAYS = 30;
@@ -48,6 +49,7 @@ export function createApp({
   assets = null,
   paymentProvider = null,
   ai = null,
+  tts = null,
   fetchImpl = (...args) => fetch(...args),
   now = () => Date.now(),
 }) {
@@ -505,7 +507,13 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
     }
     if (path === '/api/health' && method === 'GET') {
       const pay = paymentProvider ? { provider: paymentProvider.name, label: paymentProvider.label || '' } : null;
-      return json(url, 200, { ok: true, payments: pay, signIn: !!clientId || devLoginAllowed(url), ai: !!ai });
+      return json(url, 200, {
+        ok: true,
+        payments: pay,
+        signIn: !!clientId || devLoginAllowed(url),
+        ai: !!ai,
+        tts: !!tts,
+      });
     }
     if (path === '/api/auth/google/start' && method === 'GET') return googleStart(url);
     if (path === '/api/auth/google/callback' && method === 'GET') return googleCallback(request, url);
@@ -573,6 +581,7 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
         return json(url, 200, { left: true });
       }
     }
+    if (path === '/api/tts' && method === 'POST') return ttsRoute(request, url, user);
     const aiMatch = /^\/api\/ai\/([a-z]{3,12})$/.exec(path);
     if (aiMatch && method === 'POST') return aiRoute(request, url, user, aiMatch[1]);
     if (path === '/api/account' && method === 'DELETE') {
@@ -616,6 +625,41 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
       .bind(user.id, day)
       .run();
     return json(url, 200, { ...result, remaining: limit - (used || 0) - 1 });
+  }
+
+  // ---------------------------------------------------------------- natural voice (Pro)
+  async function ttsRoute(request, url, user) {
+    if (!tts) throw new HttpError(503, 'The natural voice is not switched on.');
+    if (!user) throw new HttpError(401, 'Sign in to use the natural voice.');
+    if ((await profile(user)).plan.tier !== 'pro') throw new HttpError(402, 'The natural voice is part of Lockin Pro.');
+    const body = await readJson(request);
+    const text = cleanSpeech(body.text);
+    if (!text) throw new HttpError(400, 'Nothing to say.');
+    const day = iso().slice(0, 10);
+    const perUser = Math.max(100, Number(env.TTS_DAILY_CHARS) || 4000);
+    const whole = Math.max(1000, Number(env.TTS_GLOBAL_DAILY_CHARS) || 50000);
+    const usage = async (id) =>
+      (await db.prepare('SELECT chars FROM tts_usage WHERE user_id = ? AND day = ?').bind(id, day).first('chars')) || 0;
+    const result = await (async () => {
+      // Lines already in the cache are free, so they never count against the limits.
+      if ((await usage(user.id)) + text.length > perUser || (await usage(0)) + text.length > whole) {
+        const cachedOnly = await tts.speak(text, body.voice, { cachedOnly: true }).catch(() => null);
+        if (cachedOnly?.cached) return cachedOnly;
+        throw new HttpError(429, 'Natural voice limit reached for today. Your device voice will read instead.');
+      }
+      return tts.speak(text, body.voice);
+    })();
+    if (!result.cached) {
+      const add = db.prepare(
+        'INSERT INTO tts_usage (user_id, day, chars) VALUES (?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET chars = chars + excluded.chars',
+      );
+      await db.batch([add.bind(user.id, day, text.length), add.bind(0, day, text.length)]);
+    }
+    const headers = withSecurity(
+      new Headers({ 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' }),
+      url,
+    );
+    return new Response(result.audio, { status: 200, headers });
   }
 
   async function serveAsset(request, url) {

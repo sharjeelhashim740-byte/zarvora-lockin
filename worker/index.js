@@ -2,6 +2,7 @@
 // and Worker secrets (GOOGLE_CLIENT_SECRET, payment keys), never in the code.
 import { createApp } from './app.js';
 import { createAiService } from './ai.js';
+import { createTts } from './tts.js';
 import { createSandboxProvider } from './providers/sandbox.js';
 import { createPayfastProvider, PAYFAST_UAT } from './providers/payfast.js';
 
@@ -36,6 +37,11 @@ export default {
       assets: env.ASSETS,
       paymentProvider: pickProvider(env),
       ai: createAiService({ env }),
+      tts: createTts({
+        ai: env.AI,
+        on: env.TTS_ON === '1',
+        cache: typeof caches !== 'undefined' ? caches.default : null,
+      }),
     });
     return app.handle(request);
   },

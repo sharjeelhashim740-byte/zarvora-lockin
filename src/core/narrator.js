@@ -5,6 +5,22 @@
 const NOVELTY =
   /bad news|bahh|bells|boing|bubbles|cellos|good news|grandma|grandpa|organ|trinoids|whisper|wobble|zarvox|jester|superstar|albert|fred|junior|ralph|kathy|eddy|flo|reed|rocko|sandy|shelley/i;
 const NATURAL = /natural|neural|premium|enhanced|siri|wavenet|online/i;
+// Voices known to sound human on common devices (Apple, Google, Microsoft), even without a tag.
+const KNOWN_GOOD =
+  /\b(ava|zoe|evan|nathan|allison|susan|samantha|serena|daniel|karen|moira|tessa|kate|oliver|aria|jenny|guy|sonia|ryan|libby|neerja|prabhat|google (us|uk) english)\b/i;
+const LOW_QUALITY = /compact|espeak|\bmbrola\b/i;
+
+// Natural (server) voices; ids match worker/tts.js TTS_VOICES.
+export const NATURAL_VOICES = Object.freeze([
+  { id: 'luna', label: 'Luna · calm and warm' },
+  { id: 'helena', label: 'Helena · gentle' },
+  { id: 'thalia', label: 'Thalia · bright and clear' },
+  { id: 'asteria', label: 'Asteria · steady' },
+  { id: 'apollo', label: 'Apollo · relaxed' },
+  { id: 'arcas', label: 'Arcas · deep and calm' },
+  { id: 'orion', label: 'Orion · friendly' },
+  { id: 'zeus', label: 'Zeus · grounded' },
+]);
 
 export const RATE_MIN = 0.75;
 export const RATE_MAX = 1.3;
@@ -29,6 +45,9 @@ export function scoreVoice(voice, lang = 'en-US') {
   else if (have.split('-')[0] === base) score += 30;
   else if (have.startsWith('en')) score += 10; // English still beats an unrelated language
   if (NATURAL.test(voice.name || '')) score += 20;
+  if (/premium/i.test(voice.name || '')) score += 6; // Apple's best tier beats "enhanced"
+  if (KNOWN_GOOD.test(voice.name || '')) score += 8;
+  if (LOW_QUALITY.test(voice.name || '') || LOW_QUALITY.test(voice.voiceURI || '')) score -= 15;
   if (/google|microsoft/i.test(voice.name || '')) score += 6;
   if (voice.localService) score += 3; // works offline
   if (voice.default) score += 2;
@@ -87,14 +106,42 @@ export function splitIntoLines(text) {
  * Plays a list of lines one after another. Pause stops speech and remembers the line, because
  * pause/resume is unreliable on Android and some desktop voices.
  */
-export function createNarrator({ synth, Utterance, getVoice = () => null, getRate = () => DEFAULT_RATE } = {}) {
+export function createNarrator({
+  synth,
+  Utterance,
+  getVoice = () => null,
+  getRate = () => DEFAULT_RATE,
+  // Optional natural voice: (text) => Promise<{ play(rate): Promise, stop() } | null>. When it gives
+  // nothing (offline, limit reached, not Pro) the line is read by the device voice instead.
+  getAudio = null,
+} = {}) {
   let lines = [];
   let index = 0;
   let playing = false;
   let session = 0;
   let handlers = {};
 
-  const available = () => !!(synth && Utterance);
+  const available = () => !!(synth && Utterance) || !!getAudio;
+  let current = null; // the natural-voice clip now playing
+  const pending = new Map(); // line index -> Promise of a clip (prefetched one line ahead)
+
+  function clipFor(i) {
+    if (!getAudio || i >= lines.length) return Promise.resolve(null);
+    if (!pending.has(i))
+      pending.set(
+        i,
+        Promise.resolve(getAudio(lines[i])).catch(() => null),
+      );
+    return pending.get(i);
+  }
+  function hush() {
+    current?.stop();
+    current = null;
+    if (synth && Utterance) synth.cancel();
+  }
+  function next(i, mine) {
+    if (mine === session && playing) setTimeout(() => speakFrom(i + 1, mine), 220); // a breath between lines
+  }
 
   function speakFrom(i, mine) {
     if (mine !== session) return;
@@ -106,6 +153,28 @@ export function createNarrator({ synth, Utterance, getVoice = () => null, getRat
     }
     index = i;
     handlers.onLine?.(i, lines[i]);
+    if (getAudio) {
+      clipFor(i).then((clip) => {
+        if (mine !== session) return;
+        clipFor(i + 1); // fetch the next line while this one plays
+        if (!clip) return speakDevice(i, mine);
+        current = clip;
+        clip.play(clampRate(getRate())).then(
+          () => next(i, mine),
+          () => mine === session && speakDevice(i, mine),
+        );
+      });
+      return;
+    }
+    speakDevice(i, mine);
+  }
+
+  function speakDevice(i, mine) {
+    if (!(synth && Utterance)) {
+      playing = false;
+      handlers.onError?.({ error: 'no-voice' });
+      return;
+    }
     const u = new Utterance(lines[i]);
     const voice = getVoice();
     if (voice) {
@@ -114,9 +183,7 @@ export function createNarrator({ synth, Utterance, getVoice = () => null, getRat
     }
     u.rate = clampRate(getRate());
     u.pitch = 1;
-    u.onend = () => {
-      if (mine === session && playing) setTimeout(() => speakFrom(i + 1, mine), 220); // a breath between lines
-    };
+    u.onend = () => next(i, mine);
     u.onerror = (e) => {
       if (mine !== session) return;
       if (e && (e.error === 'interrupted' || e.error === 'canceled')) return;
@@ -140,8 +207,9 @@ export function createNarrator({ synth, Utterance, getVoice = () => null, getRat
     play(newLines, on = {}, from = 0) {
       if (!available()) return false;
       session += 1;
-      synth.cancel();
+      hush();
       lines = (newLines || []).filter(Boolean);
+      pending.clear();
       handlers = on;
       playing = lines.length > 0;
       if (playing) speakFrom(Math.max(0, Math.min(from, lines.length - 1)), session);
@@ -151,14 +219,14 @@ export function createNarrator({ synth, Utterance, getVoice = () => null, getRat
       if (!playing) return;
       playing = false;
       session += 1;
-      synth.cancel();
+      hush();
       handlers.onPause?.(index);
     },
     resume() {
       if (playing || !lines.length || !available()) return false;
       playing = true;
       session += 1;
-      synth.cancel();
+      hush();
       speakFrom(index, session);
       return true;
     },
@@ -166,7 +234,7 @@ export function createNarrator({ synth, Utterance, getVoice = () => null, getRat
       playing = false;
       session += 1;
       index = 0;
-      if (available()) synth.cancel();
+      hush();
     },
   };
 }

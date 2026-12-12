@@ -134,3 +134,37 @@ describe('time checks', () => {
     expect(timeCheckFor(600, 300)?.key).toBe('five');
   });
 });
+
+describe('natural voice in the narrator', () => {
+  it('plays studio clips line by line and falls back to the device voice when a clip is missing', async () => {
+    const { createNarrator: make, rankVoices: rank } = await import('../../src/core/narrator.js');
+    const spoken = [];
+    const synth = { speak: (u) => (spoken.push(u.text), setTimeout(() => u.onend?.(), 0)), cancel() {} };
+    function Utterance(text) {
+      this.text = text;
+    }
+    const played = [];
+    const n = make({
+      synth,
+      Utterance,
+      getAudio: async (text) => (text === 'two' ? null : { play: async () => played.push(text), stop() {} }),
+    });
+    let done;
+    const ended = new Promise((r) => (done = r));
+    n.play(['one', 'two', 'three'], { onEnd: done });
+    await ended;
+    expect(played).toEqual(['one', 'three']);
+    expect(spoken).toEqual(['two']);
+    // Better device voices rank first; compact voices sink.
+    const list = rank(
+      [
+        { name: 'Samantha (Compact)', lang: 'en-US', voiceURI: 'c' },
+        { name: 'Ava (Premium)', lang: 'en-US', voiceURI: 'p' },
+        { name: 'Fred', lang: 'en-US', voiceURI: 'f' },
+        { name: 'Ava (Enhanced)', lang: 'en-US', voiceURI: 'e' },
+      ],
+      'en-US',
+    );
+    expect(list.map((v) => v.voiceURI)).toEqual(['p', 'e', 'c']);
+  });
+});

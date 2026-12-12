@@ -9,3 +9,4 @@ public/style-utilities.css
 desktop/release/
 desktop/node_modules/
 desktop/app/
+pnpm-lock.yaml

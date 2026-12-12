@@ -19,6 +19,13 @@ GOOGLE_CLIENT_ID = "991184061676-7hpgmsuiv8ibure599djrk508j0754og.apps.googleuse
 # Payments stay off until the PayFast adapter is built and the founder approves going live.
 # "payfast" once PAYFAST_MERCHANT_ID and PAYFAST_SECURED_KEY are set (see docs/DEPLOY.md).
 PAYMENTS_PROVIDER = ""
+# Natural voice (Pro) via Workers AI. Off until set to "1"; daily character caps bound the cost.
+TTS_ON = ""
+TTS_DAILY_CHARS = "4000"
+TTS_GLOBAL_DAILY_CHARS = "50000"
+
+[ai]
+binding = "AI"
 
 [[d1_databases]]
 binding = "DB"

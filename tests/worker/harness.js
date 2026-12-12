@@ -13,7 +13,7 @@ const b64url = (data) =>
     .replace(/\//g, '_')
     .replace(/=+$/, '');
 
-export async function createHarness({ env = {}, paymentProvider = null, assets = null, ai = null } = {}) {
+export async function createHarness({ env = {}, paymentProvider = null, assets = null, ai = null, tts = null } = {}) {
   resetJwksCache();
   const clock = { now: Date.parse('2026-12-11T12:00:00Z') };
   const keys = await crypto.subtle.generateKey(
@@ -66,6 +66,7 @@ export async function createHarness({ env = {}, paymentProvider = null, assets =
     paymentProvider,
     assets,
     ai,
+    tts,
     fetchImpl,
     now: () => clock.now,
   });

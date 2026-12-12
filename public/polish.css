@@ -1129,3 +1129,35 @@ body[data-theme='light'] .m-tool-chip-icon {
   color: #10110d !important;
   border-color: transparent !important;
 }
+.m-natural {
+  margin: 10px 0 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
+}
+.m-pro-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: var(--lime);
+  color: #10110d;
+}
+.m-voice-card .mVoiceToggle {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 8px 0;
+  line-height: 1.4;
+}
+.m-voice-card .mVoiceToggle input {
+  flex: none;
+  margin-top: 2px;
+}
+.m-voice-card .m-voice-preview {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+}

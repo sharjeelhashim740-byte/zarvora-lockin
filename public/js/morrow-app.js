@@ -3547,6 +3547,8 @@ mWrite = function () {
       voiceRate: mVoiceRate,
       reelVoice: mReelVoice,
       timeChecks: mTimeChecks,
+      naturalVoice: mNaturalVoice,
+      naturalSpeaker: mNaturalSpeaker,
     });
     window.MorrowStorage.syncLegacyRoot(root);
   } catch (e) {}
@@ -3561,12 +3563,73 @@ function mVoiceLang() {
 function mActiveVoice() {
   return window.MorrowVoice.pickVoice(mAllVoices(), { lang: mVoiceLang(), preferredURI: mVoiceURI });
 }
+// Natural voice (Pro, when the server has it switched on): studio-quality lines, cached on the device
+// for this session; any failure falls back to the device voice for that line.
+var mNaturalVoice = mSaved.naturalVoice !== false;
+var mNaturalSpeaker = window.MorrowVoice.NATURAL_VOICES.some((v) => v.id === mSaved.naturalSpeaker)
+  ? mSaved.naturalSpeaker
+  : 'luna';
+const mClipCache = new Map(); // `${speaker}|${text}` -> object URL
+function mNaturalOn() {
+  const s = window.MorrowAccount?.state();
+  return !!(mNaturalVoice && s?.tts && s.profile && !mProGated());
+}
+async function mNaturalClip(text) {
+  if (!mNaturalOn() || typeof Audio !== 'function') return null;
+  const key = `${mNaturalSpeaker}|${text}`;
+  let url = mClipCache.get(key);
+  if (!url) {
+    const blob = await window.MorrowAccount.tts(text, mNaturalSpeaker);
+    if (!blob) return null;
+    url = URL.createObjectURL(blob);
+    mClipCache.set(key, url);
+    if (mClipCache.size > 120) {
+      const [oldKey, oldUrl] = mClipCache.entries().next().value;
+      URL.revokeObjectURL(oldUrl);
+      mClipCache.delete(oldKey);
+    }
+  }
+  const audio = new Audio(url);
+  return {
+    play(rate) {
+      audio.playbackRate = Math.min(1.25, Math.max(0.8, rate / window.MorrowVoice.DEFAULT_RATE));
+      audio.preservesPitch = true;
+      return new Promise((resolve, reject) => {
+        audio.onended = resolve;
+        audio.onerror = reject;
+        audio.play().catch(reject);
+      });
+    },
+    stop() {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+    },
+  };
+}
 const mNarrator = window.MorrowVoice.createNarrator({
   synth: 'speechSynthesis' in window ? window.speechSynthesis : null,
   Utterance: window.SpeechSynthesisUtterance || null,
   getVoice: mActiveVoice,
   getRate: () => mVoiceRate,
+  getAudio: (text) => mNaturalClip(text),
 });
+function mToggleNaturalVoice(on) {
+  if (on && mProGated()) {
+    mProOpen('focusVoice');
+    render();
+    return;
+  }
+  mNaturalVoice = !!on;
+  mWrite();
+  render();
+}
+function mChooseNaturalSpeaker(id) {
+  if (!window.MorrowVoice.NATURAL_VOICES.some((v) => v.id === id)) return;
+  mNaturalSpeaker = id;
+  mWrite();
+  mPreviewVoice();
+}
 if ('speechSynthesis' in window && speechSynthesis.addEventListener) {
   // Chrome and Android load their voice list a moment after start-up.
   speechSynthesis.addEventListener('voiceschanged', () => {
@@ -3635,6 +3698,21 @@ function mCycleVoiceRate() {
 }
 
 /** The coach voice card on the Focus screen. */
+function mNaturalCardHTML() {
+  const s = window.MorrowAccount?.state();
+  if (!s?.tts) return '';
+  const choices = window.MorrowVoice.NATURAL_VOICES.map(
+    (v) => `<option value="${v.id}" ${v.id === mNaturalSpeaker ? 'selected' : ''}>${mEsc(v.label)}</option>`,
+  ).join('');
+  const note = !s.profile
+    ? 'Sign in with Pro to use the studio voice.'
+    : mProGated()
+      ? 'The studio voice is part of Lockin Pro.'
+      : 'A studio-quality voice reads your cues and lessons. Only the words being read are sent to make the audio.';
+  return `<div class="m-natural"><label class="small mVoiceToggle"><input type="checkbox" role="switch" ${mNaturalVoice && !mProGated() ? 'checked' : ''} onchange="mToggleNaturalVoice(this.checked)"> Studio voice <span class="m-pro-tag">PRO</span></label>
+    <p class="morrow-footnote">${note}</p>
+    ${mNaturalOn() ? `<label class="small" for="mNaturalSpeaker">Studio voice</label><select class="morrow-field" id="mNaturalSpeaker" onchange="mChooseNaturalSpeaker(this.value)">${choices}</select>` : ''}</div>`;
+}
 function mVoiceCardHTML() {
   const voices = mVoiceList();
   const auto = window.MorrowVoice.pickVoice(voices, { lang: mVoiceLang() });
@@ -3645,8 +3723,9 @@ function mVoiceCardHTML() {
         `<option value="${mEsc(v.voiceURI)}" ${mVoiceURI === v.voiceURI ? 'selected' : ''}>${natural(v)}${mEsc(v.name)} · ${mEsc(v.lang)}</option>`,
     )
     .join('');
-  return `<div class="morrow-voice m-voice-card"><div class="row"><div><div class="eyetag">COACH VOICE</div><div class="meta">Lockin picks the most natural voice on this device. Everything is spoken on your device.</div></div><span class="lime">♫</span></div>
-    <label class="small" for="mVoiceSelect">Voice</label><select class="morrow-field" id="mVoiceSelect" onchange="mChooseVoice(this.value)"><option value="">${auto ? `Best available · ${mEsc(auto.name)}` : 'Device default voice'}</option>${options}</select>
+  return `<div class="morrow-voice m-voice-card"><div class="row"><div><div class="eyetag">COACH VOICE</div><div class="meta">${mNaturalOn() ? 'Studio voice is on. If you are offline, the best voice on this device takes over.' : 'Lockin picks the most natural voice on this device. Everything is spoken on your device.'}</div></div><span class="lime">♫</span></div>
+    ${mNaturalCardHTML()}
+    <label class="small" for="mVoiceSelect">${mNaturalOn() ? 'Device voice (used offline)' : 'Voice'}</label><select class="morrow-field" id="mVoiceSelect" onchange="mChooseVoice(this.value)"><option value="">${auto ? `Best available · ${mEsc(auto.name)}` : 'Device default voice'}</option>${options}</select>
     <div class="m-voice-rate"><label class="small" for="mVoiceRate">Speaking speed</label><output class="small" data-voice-rate>${mRateLabel()}</output></div>
     <input id="mVoiceRate" class="volume" type="range" min="${window.MorrowVoice.RATE_MIN}" max="${window.MorrowVoice.RATE_MAX}" step="0.05" value="${mVoiceRate}" oninput="mSetVoiceRate(this.value)">
     <label class="small mVoiceToggle"><input type="checkbox" ${mVoicePrompts ? 'checked' : ''} onchange="mToggleVoicePrompts(this.checked)"> Speak start, return and finish cues</label>

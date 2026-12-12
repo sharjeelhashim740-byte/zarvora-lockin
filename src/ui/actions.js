@@ -4,6 +4,8 @@ const ALLOWED_ACTIONS = new Set([
   'mLinkCancel',
   'mProStartTrial',
   'mToggleTimeChecks',
+  'mToggleNaturalVoice',
+  'mChooseNaturalSpeaker',
   'mSetVoiceRate',
   'mCycleVoiceRate',
   'mToggleReelVoice',

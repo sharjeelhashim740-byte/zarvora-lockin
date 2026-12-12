@@ -39,6 +39,7 @@ import {
   rankVoices,
   pickVoice,
   isNaturalVoice,
+  NATURAL_VOICES,
   splitIntoLines,
   clampRate,
   DEFAULT_RATE,
@@ -145,6 +146,7 @@ window.MorrowVoice = Object.freeze({
   rankVoices,
   pickVoice,
   isNaturalVoice,
+  NATURAL_VOICES,
   splitIntoLines,
   clampRate,
   DEFAULT_RATE,
@@ -210,7 +212,7 @@ window.MorrowPlan = Object.freeze({
 
 // ---- Account (sign-in, referral code, Pro status from the server) ------------------
 // Same-origin JSON API with an HttpOnly session cookie; the app never sees the token.
-const accountState = { status: 'checking', profile: null, payments: null, signIn: false, ai: false };
+const accountState = { status: 'checking', profile: null, payments: null, signIn: false, ai: false, tts: false };
 function announceAccount() {
   window.dispatchEvent(new CustomEvent('morrow:account', { detail: { status: accountState.status } }));
 }
@@ -255,6 +257,7 @@ async function refreshAccount() {
   accountState.payments = health.ok && health.data.payments ? health.data.payments : null;
   accountState.signIn = health.ok && health.data.signIn === true;
   accountState.ai = health.ok && health.data.ai === true;
+  accountState.tts = health.ok && health.data.tts === true;
   if (!health.ok || health.data.ok !== true) {
     // Offline or a copy of the app without the account server: keep the cached plan.
     accountState.status = health.offline ? 'offline' : 'unavailable';
@@ -277,6 +280,7 @@ window.MorrowAccount = Object.freeze({
     payments: accountState.payments,
     signIn: accountState.signIn,
     ai: accountState.ai,
+    tts: accountState.tts,
   }),
   // AI helper (Pro): sends only the typed text; the server checks sign-in, plan and the daily limit.
   // Body-doubling rooms: presence is sent every ~20 s while someone is in a room.
@@ -285,6 +289,22 @@ window.MorrowAccount = Object.freeze({
     beat: (code, body) => apiCall(`/api/rooms/${encodeURIComponent(code)}/presence`, { method: 'POST', body }),
     leave: (code) => apiCall(`/api/rooms/${encodeURIComponent(code)}/leave`, { method: 'POST', body: {} }),
     create: (name) => apiCall('/api/rooms', { method: 'POST', body: { name } }),
+  },
+  // Natural voice (Pro): one spoken line as an audio Blob, or null so the device voice reads it.
+  async tts(text, voice) {
+    try {
+      const response = await fetch('/api/tts', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, voice }),
+      });
+      if (!response.ok) return null;
+      const blob = await response.blob();
+      return blob.size ? blob : null;
+    } catch {
+      return null;
+    }
   },
   ai: (task, text) => apiCall(`/api/ai/${encodeURIComponent(task)}`, { method: 'POST', body: { text } }),
   refresh: refreshAccount,

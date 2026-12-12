@@ -11,6 +11,8 @@ import { createD1 } from './d1-shim.mjs';
 import { pickProvider } from './index.js';
 import { createAiService } from './ai.js';
 import { createFakeAiClient } from './ai-fake.mjs';
+import { createFakeTtsAi } from './tts-fake.mjs';
+import { createTts } from './tts.js';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -69,6 +71,8 @@ const app = createApp({
   paymentProvider: pickProvider(env),
   // AI_FAKE=1 gives canned answers locally; otherwise the real helper runs if ANTHROPIC_API_KEY is set.
   ai: createAiService({ env, client: env.AI_FAKE === '1' ? createFakeAiClient() : null }),
+  // TTS_FAKE=1 serves a short tone so the studio voice can be tried locally without Workers AI.
+  tts: env.TTS_FAKE === '1' ? createTts({ ai: createFakeTtsAi() }) : null,
 });
 const port = Number(env.PORT || 8787);
 
