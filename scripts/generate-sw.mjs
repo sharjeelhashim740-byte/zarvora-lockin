@@ -20,7 +20,7 @@ for (const file of files) {
   hash.update(await readFile(file));
 }
 const version = hash.digest('hex').slice(0, 16);
-const VERSIONED = ['js/morrow-app.js', 'legacy.css', 'design-system.css', 'style-utilities.css'];
+const VERSIONED = ['js/morrow-app.js', 'legacy.css', 'design-system.css', 'style-utilities.css', 'polish.css'];
 const fileVersion = async (name) =>
   createHash('sha256')
     .update(await readFile(resolve(output, name)))

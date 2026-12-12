@@ -1,5 +1,6 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
 const files = [
+  'src/features/legacy-app/icons.js',
   'src/features/legacy-app/base-app.js',
   'src/features/legacy-app/morrow.js',
   'src/features/legacy-app/overrides.js',

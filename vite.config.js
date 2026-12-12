@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 
 // Unhashed files in public/ get a content version in their URL, so a cache-first
 // service worker can never pair a new index.html with an old script or stylesheet.
-const VERSIONED_PUBLIC = ['js/morrow-app.js', 'legacy.css', 'design-system.css', 'style-utilities.css'];
+const VERSIONED_PUBLIC = ['js/morrow-app.js', 'legacy.css', 'design-system.css', 'style-utilities.css', 'polish.css'];
 function publicVersion(file) {
   const path = 'public/' + file;
   if (!existsSync(path)) return 'dev';

@@ -58,7 +58,7 @@ async function finishSetup(page, theme = 'dark', { pro = true } = {}) {
   await page.getByLabel('Choose your screen atmosphere').selectOption(theme);
   await page.getByLabel('Sound when a focus session starts').selectOption('brown');
   await page.getByRole('button', { name: 'Start with one small step' }).click();
-  await expect(page.getByText('ZARVORA LOCKIN')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your next step' })).toBeVisible();
   // Feature tests run with the local Pro preview (allowed on 127.0.0.1 only).
   if (pro) await page.evaluate(() => window.MorrowPlan.setPreview(true));
 }

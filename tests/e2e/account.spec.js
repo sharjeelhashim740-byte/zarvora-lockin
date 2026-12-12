@@ -17,7 +17,7 @@ async function finishSetup(page) {
   await page.getByLabel('What matters to you about that goal?').fill('Make room for good work and rest');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Start with one small step' }).click();
-  await expect(page.getByText('ZARVORA LOCKIN')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your next step' })).toBeVisible();
 }
 
 // Tap "Continue with Google", pick the account on the stand-in page, land back in the app.
