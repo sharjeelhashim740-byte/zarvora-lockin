@@ -31,6 +31,7 @@ import {
   recordScore,
   formatScore,
 } from './features/games/logic.js';
+import * as MorrowTools from './features/tools/logic.js';
 import { VIDEOS, videoById, videoScript, lineSeconds } from './features/course/videos.js';
 import {
   createNarrator,
@@ -102,6 +103,7 @@ window.MorrowGames = {
   recordScore,
   formatScore,
 };
+window.MorrowTools = MorrowTools;
 window.MorrowVideos = { VIDEOS, videoById, videoScript, lineSeconds };
 window.MorrowLectures = { LECTURES, lectureLines };
 window.MorrowVoice = Object.freeze({

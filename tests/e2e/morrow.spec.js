@@ -40,6 +40,11 @@ const screens = [
   'Music',
   'AI Assistant',
   'Games',
+  'Doctors',
+  'Prep',
+  'Energy',
+  'TimeCheck',
+  'Reset',
   'Lessons',
 ];
 

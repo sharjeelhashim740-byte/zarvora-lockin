@@ -7,6 +7,7 @@ const files = [
   'src/features/legacy-app/pro.js',
   'src/features/legacy-app/voice.js',
   'src/features/legacy-app/play.js',
+  'src/features/legacy-app/tools.js',
 ];
 const source = await Promise.all(files.map((file) => readFile(file, 'utf8')));
 await writeFile('public/js/morrow-app.js', source.join('\n'));

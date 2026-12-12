@@ -38,6 +38,11 @@ const FREE_SCREENS = new Set([
   'Watch',
   'Games', // two games free; the rest open the Pro sheet
   'Lessons', // first video lesson free
+  'Doctors', // psychiatrist care is never paywalled
+  'Prep',
+  'Energy',
+  'TimeCheck',
+  'Reset',
   'Course', // free users get the first lessons in full; the rest unlock with Pro
 ]);
 
