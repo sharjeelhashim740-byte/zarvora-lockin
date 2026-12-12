@@ -245,6 +245,13 @@ window.MorrowAccount = Object.freeze({
     ai: accountState.ai,
   }),
   // AI helper (Pro): sends only the typed text; the server checks sign-in, plan and the daily limit.
+  // Body-doubling rooms: presence is sent every ~20 s while someone is in a room.
+  rooms: {
+    get: (code) => apiCall(`/api/rooms/${encodeURIComponent(code)}`),
+    beat: (code, body) => apiCall(`/api/rooms/${encodeURIComponent(code)}/presence`, { method: 'POST', body }),
+    leave: (code) => apiCall(`/api/rooms/${encodeURIComponent(code)}/leave`, { method: 'POST', body: {} }),
+    create: (name) => apiCall('/api/rooms', { method: 'POST', body: { name } }),
+  },
   ai: (task, text) => apiCall(`/api/ai/${encodeURIComponent(task)}`, { method: 'POST', body: { text } }),
   refresh: refreshAccount,
   // In the downloadable apps Google sign-in happens in the person's normal browser (see beginSignIn).

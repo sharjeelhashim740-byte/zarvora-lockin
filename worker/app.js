@@ -5,6 +5,7 @@ import { pkceChallenge, verifyIdToken } from './google.js';
 import { cookie, escapeHtml, rand, readCookies, sha256 } from './lib.js';
 import { createPaymentStore } from './payments.js';
 import { AiError } from './ai.js';
+import { createRooms, normalizeRoomCode } from './rooms.js';
 
 const SESSION_COOKIE = 'lockin_session';
 const SESSION_DAYS = 30;
@@ -51,6 +52,7 @@ export function createApp({
   now = () => Date.now(),
 }) {
   const payments = createPaymentStore(db, { now });
+  const rooms = createRooms(db, { now });
   const iso = (ms = now()) => new Date(ms).toISOString();
   const clientId = env.GOOGLE_CLIENT_ID || '';
   const allowedOrigins = new Set(
@@ -546,6 +548,30 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
     if (path === '/api/trial' && method === 'POST') {
       if (!user) throw new HttpError(401, 'Sign in first so your trial is saved to your account.');
       return startTrial(url, user);
+    }
+    if (path === '/api/rooms' && method === 'POST') {
+      if (!user) throw new HttpError(401, 'Sign in to make a room.');
+      if ((await profile(user)).plan.tier !== 'pro') throw new HttpError(402, 'Private rooms are part of Lockin Pro.');
+      const body = await readJson(request);
+      const room = await rooms.create(user, body.name);
+      return json(url, 201, { room });
+    }
+    const roomMatch = /^\/api\/rooms\/([A-Za-z0-9-]{4,10})(\/presence|\/leave)?$/.exec(path);
+    if (roomMatch) {
+      if (!user) throw new HttpError(401, 'Sign in to work with others.');
+      const room = await rooms.find(normalizeRoomCode(roomMatch[1]));
+      if (!room) throw new HttpError(404, 'No room with that code. Check it and try again.');
+      if (!roomMatch[2] && method === 'GET')
+        return json(url, 200, { room, members: await rooms.members(room, user.id) });
+      if (roomMatch[2] === '/presence' && method === 'POST') {
+        const members = await rooms.heartbeat(room, user, await readJson(request));
+        if (Math.random() < 0.02) await rooms.sweep();
+        return json(url, 200, { room, members });
+      }
+      if (roomMatch[2] === '/leave' && method === 'POST') {
+        await rooms.leave(room, user);
+        return json(url, 200, { left: true });
+      }
     }
     const aiMatch = /^\/api\/ai\/([a-z]{3,12})$/.exec(path);
     if (aiMatch && method === 'POST') return aiRoute(request, url, user, aiMatch[1]);

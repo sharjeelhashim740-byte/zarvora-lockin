@@ -39,6 +39,7 @@ function mCopyText(text, done) {
 var mToolLinks = [
   ['focus', 'Focus', 'Focus'],
   ['sparkle', 'AI helper', 'Helper'],
+  ['circle', 'Together', 'Together'],
   ['reset', 'Overwhelmed', 'Reset'],
   ['doctor', 'Psychiatrist', 'Doctors'],
   ['menu', 'Energy menu', 'Energy'],
@@ -70,6 +71,7 @@ renderNav = function () {
     ['Focus', 'Focus', mIcon('focus')],
     ['Lessons', 'Lessons', mIcon('video')],
     ['Games', 'Games', mIcon('games')],
+    ['Together', 'Together', mIcon('circle')],
     ['Psychiatrist', 'Doctors', mIcon('doctor')],
     ['Projects', 'Projects', icon.projects],
   ];

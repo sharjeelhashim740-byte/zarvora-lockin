@@ -38,6 +38,7 @@ const FREE_SCREENS = new Set([
   'Watch',
   'Games', // two games free; the rest open the Pro sheet
   'Lessons', // first video lesson free
+  'Together', // the focus hall is free; private rooms are Pro
   'Helper', // the AI tools are Pro; on-device "Break it down" stays free
   'Doctors', // psychiatrist care is never paywalled
   'Prep',
@@ -53,6 +54,7 @@ export const PRO_FEATURES = Object.freeze({
   Project: 'Projects',
   Course: 'The 30-lesson course',
   aiHelper: 'The AI helper',
+  rooms: 'Private focus rooms',
   games: 'All focus games',
   videoLessons: 'All video lessons',
   Videos: 'Daily Lift mini-reels',

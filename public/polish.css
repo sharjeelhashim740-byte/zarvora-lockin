@@ -950,3 +950,182 @@ body[data-theme='light'] .m-tool-chip-icon {
   margin: 8px 0 0;
   color: var(--lime);
 }
+
+/* ---- Work together (body doubling) -------------------------------------------------------- */
+.m-together-intro {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.m-together-intro p {
+  margin: 0;
+  color: var(--text-2);
+}
+.m-together-art {
+  flex: none;
+  position: relative;
+  width: 74px;
+  height: 56px;
+}
+.m-together-art i {
+  position: absolute;
+  bottom: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #171a14;
+  background: var(--lime);
+  animation: m-bob 3s ease-in-out infinite;
+}
+.m-together-art i:nth-child(1) {
+  left: 0;
+  opacity: 0.7;
+}
+.m-together-art i:nth-child(2) {
+  left: 22px;
+  bottom: 14px;
+  animation-delay: 0.5s;
+}
+.m-together-art i:nth-child(3) {
+  left: 44px;
+  opacity: 0.5;
+  animation-delay: 1s;
+}
+@keyframes m-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.m-together-card {
+  padding: 18px !important;
+  margin-bottom: 12px !important;
+}
+.m-together-card .primary-wide,
+.m-together-make {
+  width: 100%;
+  margin-top: 12px;
+}
+.m-together-card .row {
+  align-items: center;
+  gap: 10px;
+}
+.m-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lime);
+  font-size: 13px;
+  font-weight: 600;
+}
+.m-live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+  animation: m-pulse 1.6s ease-in-out infinite;
+}
+@keyframes m-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+.m-together-invite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgb(194 243 59 / 10%);
+}
+.m-together-invite span {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.m-together-invite b {
+  flex: 1;
+  font:
+    800 22px/1 'Manrope',
+    'DM Sans',
+    sans-serif;
+  letter-spacing: 0.12em;
+}
+.m-together-status {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.m-together-status .toggle {
+  flex: 1;
+}
+.m-together-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.m-together-actions .primary-wide {
+  margin: 0;
+  width: 100%;
+}
+.m-people {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.m-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.m-person-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgb(194 243 59 / 16%);
+  color: var(--lime);
+  font-weight: 800;
+}
+.m-person.focus .m-person-avatar {
+  box-shadow: 0 0 0 2px var(--lime);
+}
+.m-person div {
+  flex: 1;
+  min-width: 0;
+}
+.m-person div b,
+.m-person div span {
+  display: block;
+}
+.m-person div span {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.m-person em {
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--lime);
+  white-space: nowrap;
+}
+.m-person.break em {
+  color: var(--text-3);
+}
+.m-person-empty {
+  color: var(--text-2);
+  padding: 8px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-together-art i,
+  .m-live i {
+    animation: none;
+  }
+}
+.m-together-status .toggle.active {
+  background: var(--lime) !important;
+  color: #10110d !important;
+  border-color: transparent !important;
+}
