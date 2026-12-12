@@ -45,6 +45,7 @@ const screens = [
   'Energy',
   'TimeCheck',
   'Reset',
+  'Helper',
   'Lessons',
 ];
 

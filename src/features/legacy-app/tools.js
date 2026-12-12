@@ -38,6 +38,7 @@ function mCopyText(text, done) {
 // ------------------------------------------------------------------- home tools and navigation
 var mToolLinks = [
   ['focus', 'Focus', 'Focus'],
+  ['sparkle', 'AI helper', 'Helper'],
   ['reset', 'Overwhelmed', 'Reset'],
   ['doctor', 'Psychiatrist', 'Doctors'],
   ['menu', 'Energy menu', 'Energy'],

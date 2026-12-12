@@ -176,7 +176,7 @@ window.MorrowPlan = Object.freeze({
 
 // ---- Account (sign-in, referral code, Pro status from the server) ------------------
 // Same-origin JSON API with an HttpOnly session cookie; the app never sees the token.
-const accountState = { status: 'checking', profile: null, payments: null, signIn: false };
+const accountState = { status: 'checking', profile: null, payments: null, signIn: false, ai: false };
 function announceAccount() {
   window.dispatchEvent(new CustomEvent('morrow:account', { detail: { status: accountState.status } }));
 }
@@ -220,6 +220,7 @@ async function refreshAccount() {
   // A static host may answer any path with the app page, so insist on the real JSON reply.
   accountState.payments = health.ok && health.data.payments ? health.data.payments : null;
   accountState.signIn = health.ok && health.data.signIn === true;
+  accountState.ai = health.ok && health.data.ai === true;
   if (!health.ok || health.data.ok !== true) {
     // Offline or a copy of the app without the account server: keep the cached plan.
     accountState.status = health.offline ? 'offline' : 'unavailable';
@@ -241,7 +242,10 @@ window.MorrowAccount = Object.freeze({
     profile: accountState.profile,
     payments: accountState.payments,
     signIn: accountState.signIn,
+    ai: accountState.ai,
   }),
+  // AI helper (Pro): sends only the typed text; the server checks sign-in, plan and the daily limit.
+  ai: (task, text) => apiCall(`/api/ai/${encodeURIComponent(task)}`, { method: 'POST', body: { text } }),
   refresh: refreshAccount,
   // In the downloadable apps Google sign-in happens in the person's normal browser (see beginSignIn).
   isNativeApp: !!nativeApp,

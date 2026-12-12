@@ -4,6 +4,7 @@ import { formatPkr, normalizeReferralCode, prepaidPlan } from '../src/core/plan.
 import { pkceChallenge, verifyIdToken } from './google.js';
 import { cookie, escapeHtml, rand, readCookies, sha256 } from './lib.js';
 import { createPaymentStore } from './payments.js';
+import { AiError } from './ai.js';
 
 const SESSION_COOKIE = 'lockin_session';
 const SESSION_DAYS = 30;
@@ -45,6 +46,7 @@ export function createApp({
   env = {},
   assets = null,
   paymentProvider = null,
+  ai = null,
   fetchImpl = (...args) => fetch(...args),
   now = () => Date.now(),
 }) {
@@ -501,7 +503,7 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
     }
     if (path === '/api/health' && method === 'GET') {
       const pay = paymentProvider ? { provider: paymentProvider.name, label: paymentProvider.label || '' } : null;
-      return json(url, 200, { ok: true, payments: pay, signIn: !!clientId || devLoginAllowed(url) });
+      return json(url, 200, { ok: true, payments: pay, signIn: !!clientId || devLoginAllowed(url), ai: !!ai });
     }
     if (path === '/api/auth/google/start' && method === 'GET') return googleStart(url);
     if (path === '/api/auth/google/callback' && method === 'GET') return googleCallback(request, url);
@@ -545,6 +547,8 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
       if (!user) throw new HttpError(401, 'Sign in first so your trial is saved to your account.');
       return startTrial(url, user);
     }
+    const aiMatch = /^\/api\/ai\/([a-z]{3,12})$/.exec(path);
+    if (aiMatch && method === 'POST') return aiRoute(request, url, user, aiMatch[1]);
     if (path === '/api/account' && method === 'DELETE') {
       if (!user) throw new HttpError(401, 'Not signed in.');
       if (now() - Date.parse(user.session_created) > DELETE_WINDOW_MS) {
@@ -557,6 +561,35 @@ ${discount}<p>Total: <strong>${escapeHtml(formatPkr(order.amount))}</strong></p>
       return json(url, 200, { deleted: true }, [cookie(SESSION_COOKIE, '', { maxAge: 0, secure: secure(url) })]);
     }
     throw new HttpError(404, 'Not found.');
+  }
+
+  // ---------------------------------------------------------------- AI helper (Pro, daily limit)
+  async function aiRoute(request, url, user, task) {
+    if (!ai) throw new HttpError(503, 'The AI helper is not set up yet.');
+    if (!user) throw new HttpError(401, 'Sign in to use the AI helper.');
+    if ((await profile(user)).plan.tier !== 'pro') throw new HttpError(402, 'The AI helper is part of Lockin Pro.');
+    const body = await readJson(request);
+    const limit = Math.max(1, Number(env.AI_DAILY_LIMIT) || 30);
+    const day = iso().slice(0, 10);
+    const used = await db
+      .prepare('SELECT count FROM ai_usage WHERE user_id = ? AND day = ?')
+      .bind(user.id, day)
+      .first('count');
+    if ((used || 0) >= limit) throw new HttpError(429, `You’ve used today’s ${limit} AI requests. More tomorrow.`);
+    let result;
+    try {
+      result = await ai.run(task, body.text);
+    } catch (error) {
+      if (error instanceof AiError) throw new HttpError(error.status, error.message);
+      throw error;
+    }
+    await db
+      .prepare(
+        'INSERT INTO ai_usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET count = count + 1',
+      )
+      .bind(user.id, day)
+      .run();
+    return json(url, 200, { ...result, remaining: limit - (used || 0) - 1 });
   }
 
   async function serveAsset(request, url) {

@@ -1317,7 +1317,7 @@ function mHomeHTML() {
   const focusCard = `<section class="m-home-focus" aria-label="Your next step">
       <div class="m-home-focus-top"><span class="m-home-label"><i></i> YOUR NEXT SMALL WIN</span><span class="m-home-focus-count">${openTasks.length} open</span></div>
       <div class="m-home-focus-copy"><div class="m-home-overline">START HERE</div><h2>${taskTitle}</h2><p>${taskMeta}</p></div>
-      <div class="m-home-focus-actions"><button class="m-home-start" onclick="go('Focus')"><span class="m-home-play">${mIcon('play')}</span><span>Set up focus</span><span class="m-home-arrow">${mIcon('arrow')}</span></button><button class="m-home-plan" onclick="go('AI Assistant')">Make it smaller <span>✦</span></button></div>
+      <div class="m-home-focus-actions"><button class="m-home-start" onclick="go('Focus')"><span class="m-home-play">${mIcon('play')}</span><span>Set up focus</span><span class="m-home-arrow">${mIcon('arrow')}</span></button><button class="m-home-plan" onclick="go('Helper')">Make it smaller <span>✦</span></button></div>
       ${firstTask ? `<button class="m-home-done" onclick="toggle('${mEsc(firstTask.id)}')">Mark this step done <span>○</span></button>` : ''}
       <div class="m-home-glow" aria-hidden="true"></div><div class="m-home-orbit" aria-hidden="true"><i></i><b></b><span>✦</span></div>
     </section>`;
@@ -1433,7 +1433,7 @@ function mDecorateScreenMarkup(markup) {
     markup = markup
       .replace('Your space', 'Tools & options')
       .replace('The right tool for this moment.', 'Your focus tools, plans, and personal settings.');
-    markup += `${mProEntryCard()}<div class="morrow-kicker">Everyday tools</div><div class="morrow-grid">${mActionCard('reset', 'I’m overwhelmed', 'Three small steps back to one thing.', 'Reset')}${mActionCard('doctor', 'Talk to a psychiatrist', 'Request an appointment, online or in person.', 'Doctors')}${mActionCard('notes', 'Appointment notes', 'Never blank in the doctor’s room again.', 'Prep')}${mActionCard('menu', 'Energy menu', 'Your own list for flat or restless moments.', 'Energy')}${mActionCard('hourglass', 'Time check', 'Guess, measure, learn your real number.', 'TimeCheck')}</div><div class="morrow-kicker">Build your Lockin workspace</div><div class="morrow-grid">${mActionCard('focus', 'Focus', 'Choose a method and a voice.', 'Focus')}${mActionCard('course', '30-day course', 'Learn one practical tool at a time.', 'Course')}${mActionCard('video', 'Video lessons', 'Short animated lessons with a voice.', 'Lessons')}${mActionCard('games', 'Focus games', 'Two-minute warm-ups before a task.', 'Games')}${mActionCard('workday', 'Workday map', 'Make the day less blank.', 'Workday')}${mActionCard('sleep', 'Sleep rhythm', 'Set your own wind-down and wake reminders.', 'Sleep')}${mActionCard('circle', 'Accountability circle', 'Share only what you choose.', 'Circle')}${mActionCard('care', 'Care & safety', 'Your trusted contact and local support.', 'Care')}${mActionCard('profile', 'Profile & goals', 'Tune Lockin to your life.', 'Profile')}${mActionCard('membership', 'Membership', 'Plans, free week and what Pro adds.', 'Membership')}</div><div class="morrow-banner"><strong>Make the app feel right</strong><p>Choose Sunlit, Rain Room, Golden Hour, or Night Sky in settings. Each scene changes the workspace light and atmosphere. It is a visual mood, not live weather.</p></div>`;
+    markup += `${mProEntryCard()}<div class="morrow-kicker">Everyday tools</div><div class="morrow-grid">${mActionCard('sparkle', 'AI helper', 'Break down, sort, plan, write, study.', 'Helper')}${mActionCard('reset', 'I’m overwhelmed', 'Three small steps back to one thing.', 'Reset')}${mActionCard('doctor', 'Talk to a psychiatrist', 'Request an appointment, online or in person.', 'Doctors')}${mActionCard('notes', 'Appointment notes', 'Never blank in the doctor’s room again.', 'Prep')}${mActionCard('menu', 'Energy menu', 'Your own list for flat or restless moments.', 'Energy')}${mActionCard('hourglass', 'Time check', 'Guess, measure, learn your real number.', 'TimeCheck')}</div><div class="morrow-kicker">Build your Lockin workspace</div><div class="morrow-grid">${mActionCard('focus', 'Focus', 'Choose a method and a voice.', 'Focus')}${mActionCard('course', '30-day course', 'Learn one practical tool at a time.', 'Course')}${mActionCard('video', 'Video lessons', 'Short animated lessons with a voice.', 'Lessons')}${mActionCard('games', 'Focus games', 'Two-minute warm-ups before a task.', 'Games')}${mActionCard('workday', 'Workday map', 'Make the day less blank.', 'Workday')}${mActionCard('sleep', 'Sleep rhythm', 'Set your own wind-down and wake reminders.', 'Sleep')}${mActionCard('circle', 'Accountability circle', 'Share only what you choose.', 'Circle')}${mActionCard('care', 'Care & safety', 'Your trusted contact and local support.', 'Care')}${mActionCard('profile', 'Profile & goals', 'Tune Lockin to your life.', 'Profile')}${mActionCard('membership', 'Membership', 'Plans, free week and what Pro adds.', 'Membership')}</div><div class="morrow-banner"><strong>Make the app feel right</strong><p>Choose Sunlit, Rain Room, Golden Hour, or Night Sky in settings. Each scene changes the workspace light and atmosphere. It is a visual mood, not live weather.</p></div>`;
   }
   if (page === 'Settings')
     markup += `${mProEntryCard()}<div class="morrow-kicker">Lockin workspace</div><button class="card med-row" style="width:100%;text-align:left;color:inherit;cursor:pointer" onclick="go('Profile')"><div><div class="taskname">Personal details and goals</div><div class="meta">${mEsc(mRoleLabel())} · ${mEsc(mFriendlyGoal())}</div></div><span class="lime">↗</span></button><div class="card priority m-weather-settings"><div class="taskname">Set the atmosphere</div><div class="meta">Choose a light-and-motion scene for every screen. It is a visual mood, not live weather, and it stays still in quiet or low-stimulation mode.</div><div class="m-weather-picker" role="group" aria-label="Choose your visual atmosphere">${[
@@ -4397,6 +4397,7 @@ function mCopyText(text, done) {
 // ------------------------------------------------------------------- home tools and navigation
 var mToolLinks = [
   ['focus', 'Focus', 'Focus'],
+  ['sparkle', 'AI helper', 'Helper'],
   ['reset', 'Overwhelmed', 'Reset'],
   ['doctor', 'Psychiatrist', 'Doctors'],
   ['menu', 'Energy menu', 'Energy'],
@@ -4742,4 +4743,190 @@ go = function (next) {
   if (next === 'Reset' && page !== 'Reset') mResetStep = 0;
   if (page === 'Energy' && next !== 'Energy') mToolData.menuPick = '';
   mToolsBaseGo(next);
+};
+
+// ---- AI helper: six planning tools (screen 'Helper') -----------------------------------------
+// Calls the server (/api/ai/<task>), which uses Claude Haiku 5.5. Only the typed text is sent. When
+// the helper isn't available (no key yet, signed out, free plan, offline), "Break it down" still works
+// with the on-device planner, and the other tools say clearly what is needed.
+
+var mHelperTools = [
+  [
+    'breakdown',
+    'Break it down',
+    'A big task becomes tiny steps with times.',
+    'e.g. Write the methods section of my thesis',
+  ],
+  [
+    'sort',
+    'Sort my brain dump',
+    'A messy list becomes today, later and drop.',
+    'Paste everything on your mind, one per line',
+  ],
+  [
+    'next',
+    'What should I do now?',
+    'One task picked for your energy and time.',
+    'My list… I have 30 minutes and low energy',
+  ],
+  [
+    'plan',
+    'Plan my day',
+    'A realistic day with breaks and buffer.',
+    'It’s 2pm. I need to study, buy groceries, call mum',
+  ],
+  [
+    'message',
+    'Help me write it',
+    'A draft of the message you keep avoiding.',
+    'Tell my professor I need an extension, kindly',
+  ],
+  ['study', 'Make flashcards', 'Notes become quick quiz cards.', 'Paste your study notes'],
+];
+var mHelperTool = 'breakdown';
+var mHelperState = { busy: false, result: null, error: '', local: false };
+
+function mHelperHTML() {
+  const [id, title, desc, hint] = mHelperTools.find((t) => t[0] === mHelperTool);
+  const tabs = mHelperTools
+    .map(
+      ([key, label]) =>
+        `<button type="button" class="m-chip ${key === mHelperTool ? 'active' : ''}" aria-pressed="${key === mHelperTool}" onclick="mHelperPick('${key}')">${label}</button>`,
+    )
+    .join('');
+  const account = window.MorrowAccount?.state() || {};
+  const note = !account.ai
+    ? 'The AI helper is being switched on. “Break it down” works now on your device.'
+    : account.status !== 'signed-in'
+      ? 'Sign in to use the AI helper.'
+      : mProGated()
+        ? 'The AI helper is part of Lockin Pro. “Break it down” still works on your device.'
+        : 'Only what you type here is sent to the AI. Never your health, medication or care notes.';
+  return mPage(
+    'AI helper',
+    'Stuck? Let the helper do the thinking-about-it part.',
+    `<div class="m-chip-row m-helper-tabs" role="group" aria-label="Choose a helper">${tabs}</div>
+    <div class="card morrow-plan morrow-fields m-helper-card"><div class="eyetag">${mEsc(title.toUpperCase())}</div><p>${mEsc(desc)}</p>
+      <label for="mHelperText" class="visually-hidden">${mEsc(title)}</label>
+      <textarea id="mHelperText" class="morrow-field m-prep-field" maxlength="2000" placeholder="${mEsc(hint)}"></textarea>
+      <button class="primary-wide" onclick="mHelperRun()" ${mHelperState.busy ? 'disabled' : ''}>${mHelperState.busy ? 'Thinking…' : `${mIcon('sparkle')} ${mEsc(title)}`}</button>
+      <p class="morrow-footnote">${mEsc(note)}</p></div>
+    <div id="mHelperOut" aria-live="polite">${mHelperResultHTML(id)}</div>`,
+  );
+}
+
+function mHelperResultHTML(id) {
+  const s = mHelperState;
+  if (s.error) return `<div class="card m-helper-error" role="alert">${mEsc(s.error)}</div>`;
+  const r = s.result;
+  if (!r || r.task !== id) return '';
+  const care = r.care
+    ? `<div class="morrow-banner m-urgent"><strong>You don’t have to carry this alone</strong><p>If you might be in danger, contact local emergency services or a crisis line now.</p><button class="toggle" onclick="go('Care')">Get support now</button></div>`
+    : '';
+  const items = (arr) => arr.map((x) => `<li>${mEsc(x)}</li>`).join('');
+  let body = '';
+  if (id === 'breakdown')
+    body = `<ol class="m-helper-steps">${r.steps.map((s) => `<li><span>${mEsc(s.step)}</span>${s.minutes ? `<b>${Number(s.minutes)} min</b>` : ''}</li>`).join('')}</ol>${r.firstNudge ? `<p class="m-helper-nudge">${mEsc(r.firstNudge)}</p>` : ''}<button class="primary-wide" onclick="mHelperSave('steps')">Add these steps to my tasks</button>`;
+  if (id === 'sort')
+    body = `<b>Today</b><ul>${items(r.today)}</ul><b>Later</b><ul>${items(r.later)}</ul>${r.drop.length ? `<b>You can drop</b><ul class="m-helper-drop">${items(r.drop)}</ul>` : ''}<button class="primary-wide" onclick="mHelperSave('today')">Add today’s ${r.today.length} to my tasks</button>`;
+  if (id === 'next')
+    body = `<h3>${mEsc(r.task)}</h3><p>${mEsc(r.why)}</p><p class="m-helper-nudge">First: ${mEsc(r.firstAction)}</p><button class="primary-wide" onclick="mHelperSave('next')">Make it my next step</button>`;
+  if (id === 'plan')
+    body = `<ul class="m-helper-plan">${r.blocks.map((b) => `<li><b>${mEsc(b.when)}</b><span>${mEsc(b.what)}</span></li>`).join('')}</ul>${r.tip ? `<p class="m-helper-nudge">${mEsc(r.tip)}</p>` : ''}`;
+  if (id === 'message')
+    body = `${r.subject ? `<b>Subject: ${mEsc(r.subject)}</b>` : ''}<pre id="mHelperDraft">${mEsc(r.draft)}</pre><button class="primary-wide" onclick="mHelperCopy()">Copy draft</button>`;
+  if (id === 'study')
+    body = `<div class="m-flash-list">${r.cards.map((c, i) => `<details class="m-flash"><summary>${i + 1}. ${mEsc(c.q)}</summary><p>${mEsc(c.a)}</p></details>`).join('')}</div>`;
+  return `${care}<div class="card m-helper-result">${s.local ? '<span class="eyetag">MADE ON YOUR DEVICE</span>' : ''}${body}</div>`;
+}
+
+function mHelperPick(key) {
+  mHelperTool = key;
+  mHelperState = { busy: false, result: null, error: '', local: false };
+  render();
+}
+
+async function mHelperRun() {
+  const text = (document.getElementById('mHelperText')?.value || '').trim();
+  if (text.length < 2) return toast('Write a few words first');
+  const account = window.MorrowAccount;
+  const st = account?.state() || {};
+  const canAi = st.ai && st.status === 'signed-in' && !mProGated();
+  if (!canAi) {
+    if (mHelperTool === 'breakdown') {
+      const steps = (window.MorrowPlanner?.planSteps(text) || []).map((step) => ({ step, minutes: 0 }));
+      mHelperState = {
+        busy: false,
+        error: '',
+        local: true,
+        result: { task: 'breakdown', steps, firstNudge: '', care: false },
+      };
+      return mHelperShow(text);
+    }
+    if (st.ai && st.status === 'signed-in') return mProOpen('aiHelper', 'helper');
+    mHelperState = {
+      busy: false,
+      result: null,
+      local: false,
+      error: !st.ai ? 'This helper is coming very soon. “Break it down” works now.' : 'Sign in first, then try again.',
+    };
+    return mHelperShow(text);
+  }
+  mHelperState = { busy: true, result: null, error: '', local: false };
+  mHelperShow(text);
+  const res = await account.ai(mHelperTool, text);
+  mHelperState = res.ok
+    ? { busy: false, result: res.data, error: '', local: false }
+    : { busy: false, result: null, error: res.error, local: false };
+  if (res.ok && typeof res.data.remaining === 'number' && res.data.remaining <= 3)
+    toast(`${res.data.remaining} AI requests left today`);
+  mHelperShow(text);
+}
+
+// Re-render but keep what the person typed.
+function mHelperShow(text) {
+  render();
+  const box = document.getElementById('mHelperText');
+  if (box) box.value = text;
+}
+
+function mHelperAddTasks(names, tag = 'Helper') {
+  names
+    .slice()
+    .reverse()
+    .forEach((name) =>
+      tasks.unshift({ id: rid(), name: String(name).slice(0, 180), meta: 'From the helper · Today', tag }),
+    );
+  persist();
+}
+function mHelperSave(kind) {
+  const r = mHelperState.result;
+  if (!r) return;
+  if (kind === 'steps') mHelperAddTasks(r.steps.map((s) => s.step));
+  if (kind === 'today') mHelperAddTasks(r.today);
+  if (kind === 'next') mHelperAddTasks([r.task]);
+  toast('Added to the top of your tasks');
+  go('Home');
+}
+function mHelperCopy() {
+  const draft = mHelperState.result?.draft || '';
+  if (navigator.clipboard?.writeText)
+    navigator.clipboard.writeText(draft).then(
+      () => toast('Draft copied'),
+      () => toast('Select the text to copy it'),
+    );
+}
+
+const mHelperBaseRender = render;
+render = function () {
+  if (page !== 'Helper') return mHelperBaseRender();
+  if (!mProfile.setup) {
+    page = 'Setup';
+    return mHelperBaseRender();
+  }
+  document.body.classList.toggle('m-free', mProGated());
+  document.body.classList.toggle('morrow-setup', false);
+  document.body.dataset.weather = mWeather;
+  renderNav();
+  document.getElementById('content').innerHTML = mHelperHTML();
 };

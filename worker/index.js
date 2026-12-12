@@ -1,6 +1,7 @@
 // Cloudflare Workers entry for Zarvora Lockin. Configuration lives in wrangler.toml (public values)
 // and Worker secrets (GOOGLE_CLIENT_SECRET, payment keys), never in the code.
 import { createApp } from './app.js';
+import { createAiService } from './ai.js';
 import { createSandboxProvider } from './providers/sandbox.js';
 import { createPayfastProvider, PAYFAST_UAT } from './providers/payfast.js';
 
@@ -29,7 +30,13 @@ export function pickProvider(env) {
 
 export default {
   async fetch(request, env) {
-    const app = createApp({ db: env.DB, env, assets: env.ASSETS, paymentProvider: pickProvider(env) });
+    const app = createApp({
+      db: env.DB,
+      env,
+      assets: env.ASSETS,
+      paymentProvider: pickProvider(env),
+      ai: createAiService({ env }),
+    });
     return app.handle(request);
   },
 };

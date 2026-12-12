@@ -856,3 +856,97 @@ body[data-theme='light'] .m-tool-chip-icon {
 .m-reset-card .m-reset-nav .primary-wide {
   margin: 0;
 }
+
+/* ---- AI helper ----------------------------------------------------------------------------- */
+.m-helper-tabs {
+  margin: 0 0 14px;
+}
+.m-helper-card p {
+  color: var(--text-2);
+  margin: 6px 0 4px;
+}
+.m-helper-card .primary-wide {
+  width: 100%;
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.m-helper-card .primary-wide[disabled] {
+  opacity: 0.6;
+}
+.m-helper-result,
+.m-helper-error {
+  padding: 18px !important;
+  margin-bottom: 12px !important;
+}
+.m-helper-error {
+  color: var(--error);
+}
+.m-helper-steps,
+.m-helper-plan {
+  margin: 8px 0 14px;
+  padding-left: 22px;
+}
+.m-helper-steps li,
+.m-helper-plan li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.m-helper-steps li {
+  display: list-item;
+}
+.m-helper-steps li b {
+  float: right;
+  margin-left: 10px;
+  color: var(--lime);
+  font-size: 13px;
+}
+.m-helper-plan {
+  list-style: none;
+  padding-left: 0;
+}
+.m-helper-plan li b {
+  display: block;
+  color: var(--lime);
+  font-size: 13px;
+}
+.m-helper-result ul {
+  margin: 6px 0 12px;
+  padding-left: 20px;
+}
+.m-helper-drop li {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.m-helper-nudge {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgb(194 243 59 / 10%);
+  color: var(--text-1);
+}
+.m-helper-result .primary-wide {
+  width: 100%;
+}
+.m-helper-result pre {
+  white-space: pre-wrap;
+  font:
+    14px/1.55 'DM Sans',
+    system-ui,
+    sans-serif;
+  color: var(--text-1);
+}
+.m-flash {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.m-flash summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.m-flash p {
+  margin: 8px 0 0;
+  color: var(--lime);
+}

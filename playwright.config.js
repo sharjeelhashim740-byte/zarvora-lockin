@@ -44,6 +44,7 @@ export default defineConfig({
         DEV_LOGIN: '1',
         PAYMENTS_PROVIDER: 'sandbox',
         ALLOW_TEST_PAYMENTS: '1',
+        AI_FAKE: '1',
       },
       url: 'http://127.0.0.1:4174/api/health',
       reuseExistingServer: false,

@@ -9,6 +9,8 @@ import { Readable } from 'node:stream';
 import { createApp } from './app.js';
 import { createD1 } from './d1-shim.mjs';
 import { pickProvider } from './index.js';
+import { createAiService } from './ai.js';
+import { createFakeAiClient } from './ai-fake.mjs';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -65,6 +67,8 @@ const app = createApp({
   env,
   assets: staticAssets(env.STATIC_DIR || 'site-dist'),
   paymentProvider: pickProvider(env),
+  // AI_FAKE=1 gives canned answers locally; otherwise the real helper runs if ANTHROPIC_API_KEY is set.
+  ai: createAiService({ env, client: env.AI_FAKE === '1' ? createFakeAiClient() : null }),
 });
 const port = Number(env.PORT || 8787);
 
