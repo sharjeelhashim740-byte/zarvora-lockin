@@ -640,3 +640,25 @@ section {
   line-height: 1.35;
   opacity: 0.78;
 }
+
+.product-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+.product-item {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.product-item h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.product-price {
+  margin: 0 0 8px;
+  color: var(--lime);
+  font-weight: 700;
+}
