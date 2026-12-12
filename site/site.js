@@ -60,3 +60,9 @@ if (initial) selectTab(initial, false);
 
 const year = document.getElementById('year');
 if (year) year.textContent = String(new Date().getFullYear());
+
+// Computers see the Mac & Windows downloads first; phones keep the install steps.
+const computerTab = document.getElementById('tab-computer');
+if (computerTab && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && navigator.maxTouchPoints < 2) {
+  selectTab(computerTab, false);
+}
