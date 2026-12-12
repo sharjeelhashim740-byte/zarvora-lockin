@@ -1,4 +1,9 @@
 const ALLOWED_ACTIONS = new Set([
+  'mWatchToggleAlerts',
+  'mWatchTest',
+  'mWatchEnter',
+  'mWatchExit',
+  'mWatchAddFive',
   'mProOpen',
   'mLinkApprove',
   'mLinkCancel',
