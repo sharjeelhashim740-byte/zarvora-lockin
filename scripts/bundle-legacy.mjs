@@ -4,6 +4,7 @@ const files = [
   'src/features/legacy-app/base-app.js',
   'src/features/legacy-app/morrow.js',
   'src/features/legacy-app/overrides.js',
+  'src/features/legacy-app/soundscape.js',
   'src/features/legacy-app/pro.js',
   'src/features/legacy-app/voice.js',
   'src/features/legacy-app/play.js',

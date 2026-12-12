@@ -32,6 +32,7 @@ import {
   formatScore,
 } from './features/games/logic.js';
 import * as MorrowTools from './features/tools/logic.js';
+import { SOUNDS, REVERB, renderSoundscape, roomImpulse } from './features/sounds/synth.js';
 import { VIDEOS, videoById, videoScript, lineSeconds } from './features/course/videos.js';
 import {
   createNarrator,
@@ -104,6 +105,39 @@ window.MorrowGames = {
   formatScore,
 };
 window.MorrowTools = MorrowTools;
+// Soundscapes render in a background worker (no stutter); falls back to the main thread if needed.
+/* global Worker */
+let soundWorker = null;
+let soundJob = 0;
+const soundWaiting = new Map();
+function renderSoundscapeAsync(kind, rate, seconds) {
+  try {
+    if (!soundWorker && typeof Worker === 'function') {
+      soundWorker = new Worker(new URL('./features/sounds/worker.js', import.meta.url), { type: 'module' });
+      soundWorker.onmessage = ({ data }) => {
+        const job = soundWaiting.get(data.id);
+        soundWaiting.delete(data.id);
+        if (!job) return;
+        if (data.error) job.reject(new Error(data.error));
+        else job.resolve([data.left, data.right]);
+      };
+      soundWorker.onerror = () => {
+        soundWaiting.forEach((job) => job.resolve(renderSoundscape(job.kind, job.rate, job.seconds)));
+        soundWaiting.clear();
+        soundWorker = null;
+      };
+    }
+  } catch {
+    soundWorker = null;
+  }
+  if (!soundWorker) return Promise.resolve(renderSoundscape(kind, rate, seconds));
+  const id = ++soundJob;
+  return new Promise((resolve, reject) => {
+    soundWaiting.set(id, { resolve, reject, kind, rate, seconds });
+    soundWorker.postMessage({ id, kind, rate, seconds });
+  });
+}
+window.MorrowSounds = Object.freeze({ SOUNDS, REVERB, renderSoundscape, renderSoundscapeAsync, roomImpulse });
 window.MorrowVideos = { VIDEOS, videoById, videoScript, lineSeconds };
 window.MorrowLectures = { LECTURES, lectureLines };
 window.MorrowVoice = Object.freeze({
