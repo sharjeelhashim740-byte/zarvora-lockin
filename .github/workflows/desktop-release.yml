@@ -1,0 +1,70 @@
+name: Desktop apps
+
+# Builds the Mac and Windows installers on GitHub's machines and attaches them to the release,
+# with stable file names so the website's "latest" download links never change.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to attach the installers to (e.g. v2.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: mac
+          - os: windows-latest
+            target: win
+    runs-on: ${{ matrix.os }}
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Install desktop tools
+        working-directory: desktop
+        run: npm ci
+      - name: Build installers
+        working-directory: desktop
+        shell: bash
+        run: |
+          node prepare-app.mjs
+          npx electron-builder --${{ matrix.target }} --publish never
+      - name: Give the installers stable names
+        working-directory: desktop/release
+        shell: bash
+        run: |
+          mkdir -p ../upload
+          if [ "${{ matrix.target }}" = mac ]; then
+            cp Zarvora-Lockin-*-mac-arm64.dmg ../upload/Zarvora-Lockin-mac-apple-silicon.dmg
+            cp Zarvora-Lockin-*-mac-x64.dmg ../upload/Zarvora-Lockin-mac-intel.dmg
+          else
+            cp Zarvora-Lockin-Setup-*-windows.exe ../upload/Zarvora-Lockin-windows-setup.exe
+          fi
+          ls -la ../upload
+      - name: Attach to the release
+        shell: bash
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Zarvora Lockin $TAG" --notes "Mac and Windows apps."
+          gh release upload "$TAG" desktop/upload/* --clobber
