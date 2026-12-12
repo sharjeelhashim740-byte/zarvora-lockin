@@ -36,6 +36,8 @@ const FREE_SCREENS = new Set([
   'Membership',
   'Account',
   'Watch',
+  'Games', // two games free; the rest open the Pro sheet
+  'Lessons', // first video lesson free
   'Course', // free users get the first lessons in full; the rest unlock with Pro
 ]);
 
@@ -44,6 +46,8 @@ export const PRO_FEATURES = Object.freeze({
   Projects: 'Projects',
   Project: 'Projects',
   Course: 'The 30-lesson course',
+  games: 'All focus games',
+  videoLessons: 'All video lessons',
   Videos: 'Daily Lift mini-reels',
   SavedLessons: 'Saved lessons',
   Discover: 'Discover ideas',

@@ -21,7 +21,8 @@ function mProSheetHTML(feature, reason) {
     <ul class="m-pro-list">
       <li>Unlimited tasks and projects</li>
       <li>Every focus rhythm, soundscape, coach voice and Focus Lock</li>
-      <li>30-lesson course, Daily Lift and the make-it-smaller planner</li>
+      <li>30-lesson course, video lessons, Daily Lift and the make-it-smaller planner</li>
+      <li>All five focus games, with your personal bests</li>
       <li>Next-day planner, routines, sleep rhythm and focus history</li>
     </ul>
     <p class="m-pro-price"><strong>${mEsc(mPlan.priceLine)}</strong><span>No automatic renewals</span></p>
@@ -355,15 +356,16 @@ function mMembershipHTML() {
     ${pro ? '' : mTrialBlock()}
     <div class="m-pro-why"><div class="eyetag">WHY PEOPLE GO PRO</div>
       <div class="m-pro-why-grid">
-        <div><b>🎧 A coach that talks you through it</b><span>30 spoken lessons and daily mini-reels, read aloud in a natural voice with captions.</span></div>
+        <div><b>🎧 A coach that talks you through it</b><span>30 spoken lessons, animated video lessons and daily mini-reels, read aloud in a natural voice with captions.</span></div>
+        <div><b>🎮 Warm-ups that feel like play</b><span>Five quick focus games to get moving before a task, with personal bests to beat.</span></div>
         <div><b>⏱ Time you can feel</b><span>Every focus rhythm, time checks at halfway and the last minutes, sounds and Focus Lock.</span></div>
         <div><b>🧩 Big tasks made small</b><span>The make-it-smaller planner, projects and unlimited tasks, so nothing has to live in your head.</span></div>
         <div><b>🌙 Days with a shape</b><span>Next-day planner, routines, a sleep wind-down and your focus history, without streaks or guilt.</span></div>
       </div></div>
     ${plan.source === 'preview' ? '' : mCheckoutBlock()}
     <div class="m-pro-compare">
-      <div class="morrow-plan"><div class="eyetag">FREE</div><ul class="m-pro-list"><li>Quick capture</li><li>Up to ${mPlan.FREE_LIMITS.openTasks} open tasks</li><li>15-minute focus timer</li><li>${mPlan.FREE_LIMITS.medicationReminders} medication reminder</li></ul></div>
-      <div class="morrow-plan m-pro-col"><div class="eyetag">PRO</div><ul class="m-pro-list"><li>Unlimited tasks and projects</li><li>All focus rhythms, sounds, voice and Focus Lock</li><li>Course, Daily Lift and planner</li><li>Routines, sleep, circle and history</li><li>Visual atmospheres</li></ul></div>
+      <div class="morrow-plan"><div class="eyetag">FREE</div><ul class="m-pro-list"><li>Quick capture</li><li>2 focus games and the first video lesson</li><li>Up to ${mPlan.FREE_LIMITS.openTasks} open tasks</li><li>15-minute focus timer</li><li>${mPlan.FREE_LIMITS.medicationReminders} medication reminder</li></ul></div>
+      <div class="morrow-plan m-pro-col"><div class="eyetag">PRO</div><ul class="m-pro-list"><li>Unlimited tasks and projects</li><li>All focus rhythms, sounds, voice and Focus Lock</li><li>Course, video lessons, Daily Lift and planner</li><li>All five focus games</li><li>Routines, sleep, circle and history</li><li>Visual atmospheres</li></ul></div>
     </div>
     <div class="morrow-banner"><strong>Always free, for everyone</strong><p>Care & Safety, helplines, your settings for comfort and accessibility, and exporting all of your data never need Pro.</p></div>
     ${pro || mAccount?.state().status === 'signed-in' ? '' : mReferralBlock()}

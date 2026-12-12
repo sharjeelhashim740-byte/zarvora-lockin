@@ -19,6 +19,20 @@ import { planSteps } from './features/planner/logic.js';
 import { timeCheckFor } from './features/focus/time-checks.js';
 import { LECTURES, lectureLines } from './features/course/lectures.js';
 import {
+  GAMES,
+  gameById,
+  numberGrid,
+  spotRound,
+  goNoGoTrials,
+  scoreGoNoGo,
+  echoSequence,
+  breathPhase,
+  breathCycleSeconds,
+  recordScore,
+  formatScore,
+} from './features/games/logic.js';
+import { VIDEOS, videoById, videoScript, lineSeconds } from './features/course/videos.js';
+import {
   createNarrator,
   rankVoices,
   pickVoice,
@@ -75,6 +89,20 @@ window.MorrowStorage = {
 window.MorrowTimer = { formatSeconds };
 window.MorrowPlanner = { planSteps };
 window.MorrowTimeChecks = { timeCheckFor };
+window.MorrowGames = {
+  GAMES,
+  gameById,
+  numberGrid,
+  spotRound,
+  goNoGoTrials,
+  scoreGoNoGo,
+  echoSequence,
+  breathPhase,
+  breathCycleSeconds,
+  recordScore,
+  formatScore,
+};
+window.MorrowVideos = { VIDEOS, videoById, videoScript, lineSeconds };
 window.MorrowLectures = { LECTURES, lectureLines };
 window.MorrowVoice = Object.freeze({
   createNarrator,

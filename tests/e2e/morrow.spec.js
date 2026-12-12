@@ -39,6 +39,8 @@ const screens = [
   'Routine',
   'Music',
   'AI Assistant',
+  'Games',
+  'Lessons',
 ];
 
 async function finishSetup(page, theme = 'dark', { pro = true } = {}) {
