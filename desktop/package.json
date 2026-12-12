@@ -20,7 +20,7 @@
   "build": {
     "appId": "app.zarvora.lockin",
     "productName": "Zarvora Lockin",
-    "copyright": "© Zarvora",
+    "copyright": "\u00a9 Zarvora",
     "files": [
       "main.js",
       "preload.js",
@@ -67,6 +67,8 @@
       "perMachine": false,
       "shortcutName": "Zarvora Lockin",
       "artifactName": "Zarvora-Lockin-Setup-${version}-windows.${ext}"
-    }
-  }
+    },
+    "publish": null
+  },
+  "repository": "https://github.com/sharjeelhashim740-byte/zarvora-lockin"
 }
